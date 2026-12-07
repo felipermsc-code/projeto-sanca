@@ -106,8 +106,10 @@ describe('dimensionamento', () => {
     expect(porId.get('T3')!.coletor).toBe(2)
   })
 
-  it('pontas secas recebem terminal de limpeza', () => {
-    expect(r.nos.find((n) => n.noId === 'A1')!.tipoSugerido).toBe('TL')
+  it('pontas secas são PV pelo padrão CASAN (Tipo 01 até 1,20 m)', () => {
+    const a1 = r.nos.find((n) => n.noId === 'A1')!
+    expect(a1.tipoSugerido).toBe('PV')
+    expect(a1.detalhe!.tipo).toBe(a1.profundidade <= 1.2 ? 1 : 2)
     expect(r.nos.find((n) => n.noId === 'J')!.tipoSugerido).toBe('PV')
   })
 })

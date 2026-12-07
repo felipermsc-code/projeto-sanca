@@ -221,7 +221,7 @@ ${PADRAO_PV_CASAN.map((l, i) => linha([l.profMax == null ? (i === 3 ? 'acima de 
 <p>Para cada poço, o balão é o da linha mais exigente entre a profundidade e o maior diâmetro de saída. Poços mais profundos precisam de
 câmara maior para que o operador desça com segurança, se movimente e opere os equipamentos de desobstrução; diâmetros maiores precisam
 de câmara maior para acomodar a canaleta e as concordâncias das chegadas. O Tipo 01 (tubo DN 600 com fundo pré-moldado) só se aplica a
-pontas secas rasas. Acima de DN 1500 o poço é objeto de projeto específico.</p>
+pontas secas rasas${pr.pontaSecaTL ? '; neste projeto, por opção, as pontas secas recebem terminal de limpeza (TL) em vez de PV' : ' (até 1,20 m de profundidade e saída até DN 150), que neste projeto são PVs desse tipo'}. Acima de DN 1500 o poço é objeto de projeto específico.</p>
 <h3>7.2 Constituição</h3>
 <ul>
 <li><b>Balão e chaminé:</b> tubos de concreto armado PA-2 ponta e bolsa; nos Tipos 03 a 05 a câmara (balão) é reduzida para a chaminé por

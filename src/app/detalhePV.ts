@@ -4,10 +4,24 @@
  * quadro de PVs. Desenhado em metros, na escala de impressão escolhida.
  */
 import { CHAMINE_MAX, FUNDACAO_PV, LAJE_REDUCAO, NOME_MATERIAL_BALAO, TUBO_QUEDA_CASAN, type DetalhePV } from '../engine'
-import { Desenho, larguraTexto, type Pt } from './desenho'
+import { Desenho, larguraTexto, type ModeloDesenho, type Pt } from './desenho'
+import modeloTipo01 from './detalhes/pvTipo01.json'
 import type { LinhaQuadroPV } from './quadroPV'
 
 const br = (v: number, c = 2) => v.toFixed(c).replace('.', ',')
+
+/**
+ * Detalhes típicos desenhados pelo projetista no AutoCAD (convertidos por
+ * `scripts/detalhe-dwg-para-json.mjs`, em metros, eixo do PV em x = 0 e
+ * pavimento em y = 0). Substituem o corte esquemático do tipo.
+ */
+const MODELOS: Record<number, ModeloDesenho> = { 1: modeloTipo01 as unknown as ModeloDesenho }
+
+function extremos(m: ModeloDesenho) {
+  const w = new Desenho()
+  w.inserir(m, 0, 0)
+  return w.limites()!
+}
 
 /** espessura indicativa da parede do tubo de concreto (m) */
 const parede = (dn: number) => (dn <= 800 ? 0.08 : dn <= 1200 ? 0.1 : 0.12)
@@ -85,6 +99,19 @@ export function desenharDetalhesPV(linhas: LinhaQuadroPV[], op: { escala: number
   let x0 = 0
   for (const g of grupos) {
     const d = g.d
+    const modelo = MODELOS[d.tipo]
+    if (modelo && !d.especifico) {
+      const lm = extremos(modelo)
+      const cx = x0 - lm.x0
+      const dy = h * 4 - lm.y1 // topo do modelo abaixo do título da folha
+      w.inserir(modelo, cx, dy)
+      const yt = lm.y0 + dy - h * 1.5
+      w.texto('PV-TEXTO', cx, yt, h * 0.8, `${NOME_MATERIAL_BALAO[d.material]} · ${g.nomes.length} un · detalhe padrão do projetista (sem escala)`, 0, 1, 0)
+      const lista = g.nomes.join(', ')
+      for (let i = 0, k = 0; i < lista.length; i += 60, k++) w.texto('PV-TEXTO', cx, yt - h * (1.4 + 1.2 * k), h * 0.8, lista.slice(i, i + 60), 0, 1, 0)
+      x0 = cx + lm.x1 + h * 8
+      continue
+    }
     const B = d.balao / 1000
     const eB = parede(d.balao)
     const C = d.chamine != null ? d.chamine / 1000 : null
@@ -208,7 +235,7 @@ export function desenharDetalhesPV(linhas: LinhaQuadroPV[], op: { escala: number
   }
 
   // notas
-  const prof = Math.max(...grupos.map((g) => g.prof))
+  const prof = Math.max(...grupos.map((g) => (MODELOS[g.d.tipo] ? h * 6 - extremos(MODELOS[g.d.tipo]).y0 + extremos(MODELOS[g.d.tipo]).y1 : g.prof)))
   const yN = -prof - 0.6 - h * 16
   const notas = [
     'NOTAS',
@@ -217,7 +244,7 @@ export function desenharDetalhesPV(linhas: LinhaQuadroPV[], op: { escala: number
     '3. Tampão articulado de ferro fundido dúctil, classe D400 (NBR 10160), assentado em laje de tampão e anel de ajuste.',
     `4. Tubo de queda a partir da altura mínima da CASAN: ${TUBO_QUEDA_CASAN.map(([dn, a]) => `DN${dn} ${br(a)} m`).join(' · ')}.`,
     `5. Chaminé com até ${br(CHAMINE_MAX)} m do topo à laje de redução; alturas de chaminé e câmara se ajustam à modulação dos anéis.`,
-    '6. Desenho esquemático: espessuras de parede e de lajes indicativas; formas e armaduras conforme as folhas do padrão CASAN.',
+    `6. ${grupos.some((g) => MODELOS[g.d.tipo]) ? 'Tipo 01: detalhe padrão do projetista. Demais tipos: desenho' : 'Desenho'} esquemático, com espessuras de parede e de lajes indicativas; formas e armaduras conforme as folhas do padrão CASAN.`,
     '7. PVs com balão maior que Ø1500 mm: projeto específico.',
   ]
   notas.forEach((t, i) => w.texto(i ? 'PV-TEXTO' : 'PV-TITULO', 0, yN - i * h * 1.6, i ? h * 0.85 : h * 1.1, t))

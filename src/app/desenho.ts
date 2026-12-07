@@ -6,14 +6,27 @@
 
 export type Pt = [number, number]
 
-export type Entidade =
+/** linha de um padrão de hachura (já na escala do desenho): ângulo (rad), origem, deslocamento entre linhas e traços (+ cheio, − vazio) */
+export type LinhaPadrao = { ang: number; base: Pt; desl: Pt; tracos: number[] }
+
+/** `k`: cor ACI própria da entidade (sem ela, a da camada) */
+export type Entidade = { k?: number } & (
   | { t: 'linha'; c: string; x1: number; y1: number; x2: number; y2: number; tracejada: boolean }
-  | { t: 'polilinha'; c: string; pts: Pt[]; z: number; fechada: boolean }
+  | { t: 'polilinha'; c: string; pts: Pt[]; z: number; fechada: boolean; tracejada?: boolean }
   | { t: 'circulo'; c: string; x: number; y: number; r: number }
   | { t: 'ponto'; c: string; x: number; y: number; z: number }
   /** ha: 0 esquerda, 1 centro, 2 direita; va: 0 base, 2 meio, 3 topo; rot em graus */
   | { t: 'texto'; c: string; x: number; y: number; h: number; s: string; rot: number; ha: number; va: number }
   | { t: 'solido'; c: string; a: Pt; b: Pt; d: Pt }
+  /** hachura: contornos fechados (regra par-ímpar), cheia ou com padrão */
+  | { t: 'hachura'; c: string; aneis: Pt[][]; solida: boolean; padrao?: { nome: string; escala: number; linhas: LinhaPadrao[] } }
+)
+
+/** Conjunto de entidades e camadas pronto para inserir num desenho (ex.: detalhe típico vindo de um DWG). */
+export interface ModeloDesenho {
+  camadas: Record<string, [number, number]>
+  entidades: Entidade[]
+}
 
 export class Desenho {
   readonly camadas = new Map<string, number>()
@@ -62,6 +75,38 @@ export class Desenho {
     this.entidades.push({ t: 'solido', c, a, b, d })
   }
 
+  /** Insere um modelo deslocado de (dx, dy), com as camadas dele. Textos já vêm no ponto de inserção. */
+  inserir(m: ModeloDesenho, dx: number, dy: number) {
+    for (const [nome, [cor, peso]] of Object.entries(m.camadas)) if (!this.camadas.has(nome)) this.camada(nome, cor, peso)
+    const P = ([x, y]: Pt): Pt => [x + dx, y + dy]
+    for (const e of m.entidades) {
+      switch (e.t) {
+        case 'linha':
+          this.entidades.push({ ...e, x1: e.x1 + dx, y1: e.y1 + dy, x2: e.x2 + dx, y2: e.y2 + dy })
+          break
+        case 'polilinha':
+          this.entidades.push({ ...e, pts: e.pts.map(P) })
+          break
+        case 'solido':
+          this.entidades.push({ ...e, a: P(e.a), b: P(e.b), d: P(e.d) })
+          break
+        case 'hachura':
+          this.entidades.push({ ...e, aneis: e.aneis.map((a) => a.map(P)) })
+          break
+        case 'texto': {
+          // o modelo guarda o alinhamento original; converte para esquerda/base como os demais textos
+          const { k, c, x, y, h, s, rot, ha, va } = e
+          const n = this.entidades.length
+          this.texto(c, x + dx, y + dy, h, s, rot, ha, va)
+          if (k != null) this.entidades[n].k = k
+          break
+        }
+        default:
+          this.entidades.push({ ...e, x: e.x + dx, y: e.y + dy })
+      }
+    }
+  }
+
   /** Extremos do desenho (para enquadrar). */
   limites(): { x0: number; y0: number; x1: number; y1: number } | null {
     let x0 = Infinity
@@ -83,6 +128,7 @@ export class Desenho {
         e(en.x - en.r, en.y - en.r)
         e(en.x + en.r, en.y + en.r)
       } else if (en.t === 'solido') [en.a, en.b, en.d].forEach(([x, y]) => e(x, y))
+      else if (en.t === 'hachura') en.aneis.forEach((a) => a.forEach(([x, y]) => e(x, y)))
       else e(en.x, en.y)
     }
     return Number.isFinite(x0) ? { x0, y0, x1, y1 } : null
@@ -146,6 +192,7 @@ export async function paraDwg(d: Desenho): Promise<Blob> {
       const p = new A.LwPolyline(e.pts.map(([x, y]) => new A.XY(x, y)))
       p.elevation = e.z
       p.isClosed = e.fechada
+      if (e.tracejada) p.lineType = tracejado
       ent = p
     } else if (e.t === 'circulo') {
       const c = new A.Circle()
@@ -168,6 +215,31 @@ export async function paraDwg(d: Desenho): Promise<Blob> {
       t.horizontalAlignment = e.ha as never
       t.verticalAlignment = e.va as never
       ent = t
+    } else if (e.t === 'hachura') {
+      const hc = new A.Hatch()
+      hc.isSolid = e.solida
+      if (e.padrao) {
+        const pd = new A.HatchPattern(e.padrao.nome)
+        for (const l of e.padrao.linhas) {
+          const pl = new A.HatchPatternLine()
+          pl.angle = l.ang
+          pl.basePoint = new A.XY(...l.base)
+          pl.offset = new A.XY(...l.desl)
+          pl.dashLengths = [...l.tracos]
+          pd.lines.push(pl)
+        }
+        hc.pattern = pd
+        hc.patternScale = e.padrao.escala
+      } else hc.pattern = A.HatchPattern.solid
+      for (const anel of e.aneis) {
+        const bp = new A.HatchBoundaryPath()
+        const pl = new A.HatchBoundaryPathPolyline()
+        pl.isClosed = true
+        pl.vertices = anel.map(([x, y]) => xyz(x, y)) as never
+        bp.edges.push(pl)
+        hc.paths.push(bp)
+      }
+      ent = hc
     } else {
       const s = new A.Solid()
       s.firstCorner = xyz(...e.a)
@@ -177,6 +249,7 @@ export async function paraDwg(d: Desenho): Promise<Blob> {
       ent = s
     }
     ent.layer = camada(e.c)
+    if (e.k != null) ent.color = new A.Color(e.k)
     ms.add(ent)
   }
   const bytes = A.DwgWriter.writeToBuffer(doc)

@@ -108,6 +108,8 @@ export interface ParametrosCalculo {
   degrauMaximo: number
   /** altura mínima do tubo de queda pela tabela da CASAN, por DN do tubo que chega (em vez do degrau máximo único) */
   tuboQuedaCasan?: boolean
+  /** ponta seca (início de coletor) como terminal de limpeza; sem isso (padrão CASAN) é PV, Tipo 01 até 1,20 m */
+  pontaSecaTL?: boolean
   /** m/m */
   declividadeMinimaConstrutiva: number
   /** lâmina máxima admissível (NBR 9649: 0,75) */

@@ -101,6 +101,9 @@ export default function DialogoParametros({ aoFechar }: { aoFechar: () => void }
               <label className="radio" title="CASAN: DN150 0,70 m · 200 0,85 · 250 1,10 · 300 1,25 · 350 1,55 · 400 1,65 (acima de 400, 1,65)">
                 <input type="checkbox" checked={!!p.tuboQuedaCasan} onChange={(e) => set('tuboQuedaCasan')(e.target.checked)} /> Tubo de queda pela tabela da CASAN (altura mínima por DN)
               </label>
+              <label className="radio" title="Padrão CASAN: a ponta seca é PV (Tipo 01, tubo DN 600 com fundo pré-moldado, até 1,20 m). Marcado, volta ao terminal de limpeza.">
+                <input type="checkbox" checked={!!p.pontaSecaTL} onChange={(e) => set('pontaSecaTL')(e.target.checked)} /> Ponta seca como terminal de limpeza (TL)
+              </label>
               {!p.tuboQuedaCasan && (
                 <Campo rotulo="Degrau máximo (m)" ajuda="Acima disso o PV recebe tubo de queda" valor={p.degrauMaximo} aoMudar={set('degrauMaximo')} />
               )}

@@ -336,8 +336,8 @@ function resultadosNos(
         noId: n.id,
         mensagem: `Nó ${n.nome}: queda de ${f(queda)} m exige tubo de queda (${p.tuboQuedaCasan ? `altura mínima CASAN ${f(limiteQueda)} m` : `degrau máximo ${f(p.degrauMaximo)} m`})`,
       })
-    } else if (!rc.length && tipo === 'PV') {
-      tipo = 'TL' // ponta seca: terminal de limpeza
+    } else if (!rc.length && tipo === 'PV' && p.pontaSecaTL) {
+      tipo = 'TL' // ponta seca como terminal de limpeza (opção; no padrão CASAN é PV Tipo 01)
     }
     const todos = [...rs, ...rc]
     const prof = n.cotaTerreno - fundo

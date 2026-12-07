@@ -131,6 +131,8 @@ export const BANCO_PADRAO: BancoCustos = {
     // 97978/98409 Ø0,80 (base 1,35 m); 98410/97983 Ø1,0 (1,35 m); 102139/97987 Ø1,2 (1,60 m);
     // 102141/97991 Ø1,5 (1,35 m); alvenaria de tijolos maciços Ø1,5: 97992/97993 (1,40 m).
     // Tampão 600 mm D400: insumo 6240; tampão 800 mm (Tipos 04 e 05) não tem insumo no SINAPI 03/2023.
+    // Tipo 01 (ponta seca até 1,20 m): tubo DN 600 com fundo pré-moldado — sem composição no SINAPI 03/2023
+    { sigla: 'PV-600', descricao: 'Poço de visita Ø 0,60 m (Tipo 01)', balao: 600, profBase: 1.2, custoBase: 1200, custoAcrescimo: 600, custoTampao: 900, codigoTampao: '6240' },
     { sigla: 'PV-800', descricao: 'Poço de visita Ø 0,80 m', balao: 800, profBase: 1.35, custoBase: 2000, custoAcrescimo: 900, custoTampao: 900, codigoBase: '97978', codigoAcrescimo: '98409', codigoTampao: '6240' },
     { sigla: 'PV-1000', descricao: 'Poço de visita Ø 1,00 m', balao: 1000, profBase: 1.35, custoBase: 2500, custoAcrescimo: 1100, custoTampao: 900, codigoBase: '98410', codigoAcrescimo: '97983', codigoTampao: '6240' },
     { sigla: 'PV-1200', descricao: 'Poço de visita Ø 1,20 m', balao: 1200, profBase: 1.6, custoBase: 3600, custoAcrescimo: 1500, custoTampao: 1600, codigoBase: '102139', codigoAcrescimo: '97987' },

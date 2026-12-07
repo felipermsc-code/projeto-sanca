@@ -151,6 +151,15 @@ npm run build
   `parametros.tuboQuedaCasan` (padrão true); desligado volta ao `degrauMaximo` único.
 - Aba **PVs**: quadro (`app/quadroPV.ts`, CSV) + detalhes típicos (`app/detalhePV.ts`,
   um corte por tipo/balão, desenhado com a maior profundidade do grupo; DWG).
+- **Tipo 01 = detalhe desenhado pelo usuário** (`referencias/PV_Tipo01_redesenhado.dwg`, em cm),
+  convertido por `node scripts/detalhe-dwg-para-json.mjs <dwg> src/app/detalhes/pvTipo01.json`
+  (explode cotas/blocos, arcos → polilinhas, hachuras com o padrão original, camadas e cores
+  do arquivo). `MODELOS` em `detalhePV.ts` substitui o corte esquemático do tipo; outros
+  tipos redesenhados entram do mesmo jeito. `Desenho` tem entidade `hachura` (DWG: HATCH;
+  tela: preenchimento ou padrão recortado), cor própria `k` e polilinha tracejada.
+- **Ponta seca = PV** pelo padrão CASAN (Tipo 01 até 1,20 m e DN 150; mais funda, Tipo 02+).
+  `parametros.pontaSecaTL` (desmarcado por padrão) volta ao terminal de limpeza. Orçamento:
+  linha PV-600 (sem composição SINAPI; tampão 6240).
 - Orçamento: PV e TQ pela linha do banco com o `balao` do PV (PV-800 97978/98409,
   PV-1000 98410/97983, PV-1200 102139/97987, PV-1500 102141/97991, PV-1500-ALV
   97992/97993; tampão 6240 só no Ø600 — não há insumo de tampão 800 no SINAPI

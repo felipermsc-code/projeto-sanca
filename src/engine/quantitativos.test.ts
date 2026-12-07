@@ -105,7 +105,7 @@ describe('orçamento', () => {
       const sigla = `PV-${n.detalhe!.balao}`
       const base = o.itens.find((i) => i.chave === `pv-base|${sigla}`)!
       expect(base.unidade).toBe('un')
-      expect(base.codigo).toBe(BANCO_PADRAO.pvs.find((p) => p.sigla === sigla)!.codigoBase)
+      expect(base.codigo ?? '').toBe(BANCO_PADRAO.pvs.find((p) => p.sigla === sigla)!.codigoBase ?? '')
     }
   })
 
