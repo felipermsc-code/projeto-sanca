@@ -9,13 +9,14 @@
  *   bordas; escavações com mais de 1,25 m protegidas por taludes ou escoramento.
  * - Alternativa: tabela de solos da CORSAN (Caderno de Encargos, Cap. 04, 2011).
  */
+import { recomendarEscoramento, type IdEscoramentoMos } from './escoramentoMos'
 import type { Rede, ResultadoCalculo } from './tipos'
 
 export type TipoSolo = 'argila' | 'silte' | 'areia'
 export type EscoramentoCorsan = 'sem' | 'blindagem-leve' | 'pontalete' | 'descontinuo' | 'continuo' | 'blindagem-pesada' | 'estaca-prancha'
 /** Tipos de escoramento da NBR 17015 (Anexo C). */
 export type EscoramentoNbr = 'sem' | 'pontalete' | 'descontinuo' | 'continuo' | 'especial' | 'metalico'
-export type TipoEscoramento = EscoramentoCorsan | EscoramentoNbr
+export type TipoEscoramento = EscoramentoCorsan | EscoramentoNbr | IdEscoramentoMos
 /** Distância do material escavado — NBR 17015: max(h/2; 1,00 m); CORSAN: max(h; 1,00 m). */
 export type CriterioBotaFora = 'nbr17015' | 'corsan'
 /** Larguras de vala e escoramento da planta de escavação. */
@@ -31,6 +32,36 @@ export const NOMES_ESCORAMENTO: Record<TipoEscoramento, string> = {
   continuo: 'Contínuo de madeira',
   'blindagem-pesada': 'Blindagem pesada',
   'estaca-prancha': 'Estaca-prancha',
+  // Manual de Obras de Saneamento, Módulo 05 (critério NBR 17015)
+  'pontalete-madeira': 'Pontalete de madeira (MOS 050101)',
+  'descontinuo-madeira': 'Descontínuo de madeira (MOS 050102)',
+  'continuo-madeira': 'Contínuo de madeira (MOS 050103)',
+  'pontalete-metalico': 'Pontalete metálico (MOS 050201)',
+  'chapa-metalica': 'Contínuo com chapa metálica (MOS 050202)',
+  'chapa-perfis': 'Contínuo com chapa e perfis metálicos (MOS 050203)',
+  hamburgues: 'Misto tipo hamburguês (MOS 050301)',
+  caixa: 'Metálico tipo caixa (MOS 0504)',
+}
+
+/** Coluna da Tabela B.1 da NBR 17015 (largura da vala) de cada tipo do MOS 05. */
+export function classeNbrMos(id: IdEscoramentoMos): EscoramentoNbr {
+  switch (id) {
+    case 'sem':
+      return 'sem'
+    case 'pontalete-madeira':
+    case 'pontalete-metalico':
+      return 'pontalete'
+    case 'descontinuo-madeira':
+      return 'descontinuo'
+    case 'continuo-madeira':
+    case 'chapa-metalica':
+      return 'continuo'
+    case 'chapa-perfis':
+    case 'caixa':
+      return 'especial'
+    case 'hamburgues':
+      return 'metalico'
+  }
 }
 export const NOMES_SOLO: Record<TipoSolo, string> = { argila: 'Argila', silte: 'Silte', areia: 'Areia' }
 
@@ -167,7 +198,9 @@ export interface ValaTrecho {
   profMontante: number
   profJusante: number
   profMax: number
-  escoramento: TipoEscoramento
+  /** id do escoramento (tipo sugerido pelo critério ou o do banco de custos escolhido no trecho) */
+  escoramento: string
+  escoramentoNome: string
   larguraVala: number
   larguraPavimento: number
   /** distância mínima da borda da vala ao material escavado (m) */
@@ -185,6 +218,11 @@ export interface OpcoesEscavacao {
   criterioVala?: CriterioVala
   /** o trecho está sob passeio (largura de remoção de pavimento menor na NBR 17015) */
   passeio?: (trechoId: string) => boolean
+  /**
+   * Escoramento escolhido para o trecho fora do critério (no trecho ou no
+   * banco de custos), para a planta mostrar o mesmo do orçamento.
+   */
+  escoramento?: (trechoId: string, profMax: number) => { id: string; nome: string } | undefined
 }
 
 /** Escoramento e larguras de um trecho pelo critério escolhido. */
@@ -193,8 +231,9 @@ export function valaPorCriterio(criterio: CriterioVala, diametro: number, hMax: 
     const esc = escoramentoCorsan(hMax, solo)
     return { escoramento: esc as TipoEscoramento, ...larguraCorsan(diametro, hMax, esc) }
   }
-  const esc = escoramentoNbr(hMax, solo)
-  const vala = larguraNbr(diametro, hMax, esc)
+  // tipo do Manual de Obras de Saneamento (Módulo 05); a largura vem da coluna equivalente da NBR 17015
+  const esc = recomendarEscoramento(hMax, solo, 0).principal.id
+  const vala = larguraNbr(diametro, hMax, classeNbrMos(esc))
   return { escoramento: esc as TipoEscoramento, vala, pavimento: larguraPavimentoNbr(vala, passeio) }
 }
 
@@ -213,6 +252,7 @@ export function planoEscavacao(rede: Rede, res: ResultadoCalculo, op: OpcoesEsca
     const h1 = r.profundidadeValaJusante
     const hMax = Math.max(h0, h1)
     const { escoramento: esc, vala, pavimento } = valaPorCriterio(op.criterioVala ?? 'nbr17015', r.diametro, hMax, solo, op.passeio?.(t.id) ?? false)
+    const escolhido = op.escoramento?.(t.id, hMax)
     const d = distanciaBotaFora(hMax, op.criterio)
     const L = Math.hypot(b.x - a.x, b.y - a.y) || 1
     const nx = -(b.y - a.y) / L
@@ -232,7 +272,8 @@ export function planoEscavacao(rede: Rede, res: ResultadoCalculo, op: OpcoesEsca
       profMontante: h0,
       profJusante: h1,
       profMax: hMax,
-      escoramento: esc,
+      escoramento: escolhido?.id ?? esc,
+      escoramentoNome: escolhido?.nome ?? NOMES_ESCORAMENTO[esc],
       larguraVala: vala,
       larguraPavimento: pavimento,
       distanciaBotaFora: d,

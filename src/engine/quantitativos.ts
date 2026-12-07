@@ -84,6 +84,20 @@ export interface Escoramento {
   /** R$/m² de parede de vala */
   custo: number
   codigo?: string | null
+  /**
+   * Códigos SINAPI por faixa de profundidade média do trecho [FAIXAS_ESCORAMENTO]
+   * × largura da vala [LARGURAS_ESCORAMENTO] (o SINAPI tem uma composição por
+   * faixa). Sem eles, vale `codigo` para todos os trechos.
+   */
+  codigos?: (string | null)[][] | null
+}
+
+/** Faixas das composições SINAPI de escoramento de vala (m²). */
+export const FAIXAS_ESCORAMENTO = ['0 a 1,5 m', '1,5 a 3,0 m', '3,0 a 4,5 m'] as const
+export const LARGURAS_ESCORAMENTO = ['menor que 1,5 m', '1,5 a 2,5 m'] as const
+/** Códigos SINAPI 03/2023 de uma família de escoramento: base + 2·faixa + largura. */
+export function codigosEscoramento(base: number): string[][] {
+  return [0, 1, 2].map((i) => [0, 1].map((j) => String(base + 2 * i + j)))
 }
 
 /**
@@ -291,6 +305,8 @@ export interface QuantTrecho {
   botaFora: number
   escoramentoId: string
   areaEscoramento: number
+  /** faixa SINAPI do escoramento: [profundidade média, largura] */
+  faixaEscoramento: [number, number]
   pavimentoId: string
   areaPavimento: number
   custoDireto: number
@@ -507,6 +523,7 @@ export function orcar(
       ...c,
       escoramentoId: e?.id ?? '',
       areaEscoramento,
+      faixaEscoramento: [Math.min(fe, 2), B < 1.5 - 1e-9 ? 0 : 1],
       pavimentoId: p?.id ?? '',
       areaPavimento,
       custoDireto,
@@ -619,9 +636,34 @@ export function orcar(
   item(MT, 'bota-fora', 'Carga, manobra e descarga do material excedente', bf, 'm³', sv('botaFora'), `Escavação menos o solo reaproveitado, com empolamento de ${pct(pr.empolamento - 1)} (volume solto)`, banco.servicos.botaFora?.codigo)
   item(MT, 'transporte', 'Transporte do material excedente até o bota-fora', bf * pr.dmt, 'm³×km', sv('transporte'), `${br2(bf)} m³ (empolado) × DMT de ${br2(pr.dmt)} km`, banco.servicos.transporte?.codigo)
 
+  const obsEsc = (ts: QuantTrecho[]) =>
+    `Área das duas paredes da vala (2 × extensão × profundidade média); obrigatório acima de 1,25 m (NR-18). ${
+      banco.criterioVala === 'nbr17015' && banco.escoramentoAutomatico ? 'Tipo recomendado pelo Manual de Obras de Saneamento, Módulo 05, como na planta de escavação. ' : ''
+    }Trechos: ${ts.map((q) => nomeTrecho.get(q.trechoId) ?? q.trechoId).join(', ')}`
   for (const e of banco.escoramentos) {
-    const a = qt.filter((q) => q.escoramentoId === e.id).reduce((s, q) => s + q.areaEscoramento, 0)
-    if (e.custo > 0) item('Escoramento', `escoramento|${e.id}`, `Escoramento ${e.nome}`, a, 'm²', e.custo, 'Área das duas paredes da vala; obrigatório acima de 1,25 m (NR-18)', e.codigo)
+    if (!(e.custo > 0)) continue
+    const ts = qt.filter((q) => q.escoramentoId === e.id && q.areaEscoramento > 0)
+    if (!e.codigos) {
+      item('Escoramento', `escoramento|${e.id}`, `Escoramento ${e.nome}`, ts.reduce((s, q) => s + q.areaEscoramento, 0), 'm²', e.custo, obsEsc(ts), e.codigo)
+      continue
+    }
+    FAIXAS_ESCORAMENTO.forEach((f, i) =>
+      LARGURAS_ESCORAMENTO.forEach((lg, j) => {
+        const tf = ts.filter((q) => q.faixaEscoramento[0] === i && q.faixaEscoramento[1] === j)
+        if (!tf.length) return
+        const acima = i === 2 && tf.some((q) => q.profValaMedia > 4.5 + 1e-9) ? ' Profundidade acima de 4,5 m: sem faixa no SINAPI, adotada a de 3,0 a 4,5 m.' : ''
+        item(
+          'Escoramento',
+          `escoramento|${e.id}|${i}|${j}`,
+          `Escoramento ${e.nome}, profundidade ${f}, largura ${lg}`,
+          tf.reduce((s, q) => s + q.areaEscoramento, 0),
+          'm²',
+          e.custo,
+          `Uma composição por trecho, pela profundidade média e largura da vala (critério SINAPI). ${obsEsc(tf)}.${acima}`,
+          e.codigos?.[i]?.[j] ?? e.codigo,
+        )
+      }),
+    )
   }
   const sobre = pr.sobrelarguraPavimento
   const obsCorte = `Largura da vala + ${sobre != null ? `${br2(sobre)} m` : '0,15 m (rua) / 0,10 m (passeio)'} por lado; ${pct(pr.fracaoPavimentada)} da extensão pavimentada`
@@ -650,7 +692,7 @@ export function orcar(
  */
 export function definirCodigoItem(banco: BancoCustos, chave: string, codigo: string): BancoCustos {
   const c = codigo.trim() || null
-  const [tipo, a, b] = chave.split('|')
+  const [tipo, a, b, col] = chave.split('|')
   const servico = (k: ServicoReaterro): BancoCustos => ({ ...banco, servicos: { ...banco.servicos, [k]: { ...banco.servicos[k], codigo: c } } })
   const tubo = (campo: 'codigoFornecimento' | 'codigoAssentamento'): BancoCustos => {
     const d = Number(b)
@@ -677,7 +719,16 @@ export function definirCodigoItem(banco: BancoCustos, chave: string, codigo: str
         escavacao: banco.escavacao.map((linha, i) => linha.map((x, j) => (i === Number(a) && j === Number(b) ? { ...x, codigo: c } : x))),
       }
     case 'escoramento':
-      return { ...banco, escoramentos: banco.escoramentos.map((e) => (e.id === a ? { ...e, codigo: c } : e)) }
+      return {
+        ...banco,
+        escoramentos: banco.escoramentos.map((e) =>
+          e.id !== a
+            ? e
+            : b != null && e.codigos
+              ? { ...e, codigos: e.codigos.map((l, i) => l.map((x, j) => (i === Number(b) && j === Number(col) ? c : x))) }
+              : { ...e, codigo: c },
+        ),
+      }
     case 'pav-retirada':
       return { ...banco, pavimentos: banco.pavimentos.map((p) => (p.id === a ? { ...p, codigoRetirada: c } : p)) }
     case 'pav-recomp':

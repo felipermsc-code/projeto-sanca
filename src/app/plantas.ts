@@ -1,4 +1,4 @@
-import { NOMES_ESCORAMENTO, type ResultadoCalculo, type ValaTrecho } from '../engine'
+import { type ResultadoCalculo, type ValaTrecho } from '../engine'
 import { Desenho, larguraTexto } from './desenho'
 import type { Perfil } from './perfil'
 import { degrauNoPV, passoEscala } from './perfil'
@@ -275,7 +275,7 @@ export function desenharEscavacao(p: Projeto, plano: ValaTrecho[], op: OpcoesEsc
   }
   const nos = new Map(p.rede.nos.map((n) => [n.id, n]))
   const trechos = new Map(p.rede.trechos.map((t) => [t.id, t]))
-  const NOMES = (e: string) => (NOMES_ESCORAMENTO[e as keyof typeof NOMES_ESCORAMENTO] ?? e).toLowerCase()
+  const NOMES = (v: { escoramentoNome: string }) => v.escoramentoNome.charAt(0).toLowerCase() + v.escoramentoNome.slice(1)
   for (const v of plano) {
     const t = trechos.get(v.trechoId)!
     const a = nos.get(t.noMontante)!
@@ -296,7 +296,7 @@ export function desenharEscavacao(p: Projeto, plano: ValaTrecho[], op: OpcoesEsc
     const mx = (a.x + b.x) / 2
     const my = (a.y + b.y) / 2
     const k = v.larguraVala / 2 + h * 0.5
-    w.texto('ESC-TEXTO', mx + nx * k, my + ny * k, h * 0.9, `${t.nome}: vala ${br(v.larguraVala)} m · prof. ${br(v.profMontante)}–${br(v.profJusante)} m · ${NOMES(v.escoramento)}`, ang, 1, 0)
+    w.texto('ESC-TEXTO', mx + nx * k, my + ny * k, h * 0.9, `${t.nome}: vala ${br(v.larguraVala)} m · prof. ${br(v.profMontante)}–${br(v.profJusante)} m · ${NOMES(v)}`, ang, 1, 0)
     const kd = v.larguraVala / 2 + v.distanciaBotaFora + h * 0.4
     w.texto('ESC-TEXTO', mx + nx * kd, my + ny * kd, h * 0.75, `material escavado a mais de ${br(v.distanciaBotaFora)} m da borda`, ang, 1, 0)
   }
@@ -333,7 +333,7 @@ export function desenharEscavacao(p: Projeto, plano: ValaTrecho[], op: OpcoesEsc
       v.solo,
       `${br(v.profMontante)}/${br(v.profJusante)}`,
       br(v.larguraVala),
-      NOMES(v.escoramento),
+      NOMES(v),
       br(v.distanciaBotaFora),
       br(v.volume),
     ])

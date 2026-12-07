@@ -1,4 +1,4 @@
-import { dimensionar, orcar, planoEscavacao, type BancoCustos, type Orcamento, type ResultadoCalculo, type ValaTrecho } from '../engine'
+import { dimensionar, escoramentoAutomatico, orcar, planoEscavacao, type BancoCustos, type Orcamento, type ResultadoCalculo, type ValaTrecho } from '../engine'
 import { useProjeto } from './store'
 
 /**
@@ -45,6 +45,18 @@ const planoMemo = memo((rede: Parameters<typeof planoEscavacao>[0], res: Resulta
     passeio: (id) => {
       const t = rede.trechos.find((x) => x.id === id)
       return !!banco.pavimentos.find((p) => p.id === (t?.pavimentoId ?? banco.pavimentoPadraoId))?.passeio
+    },
+    // o mesmo escoramento do orçamento: o escolhido no trecho, o padrão (automático desligado) ou o do banco (vala manual)
+    escoramento: (id, hMax) => {
+      const t = rede.trechos.find((x) => x.id === id)
+      const e =
+        (t?.escoramentoId && banco.escoramentos.find((x) => x.id === t.escoramentoId)) ||
+        (!banco.escoramentoAutomatico
+          ? banco.escoramentos.find((x) => x.id === banco.escoramentoPadraoId)
+          : banco.criterioVala === 'manual'
+            ? escoramentoAutomatico(banco, hMax)
+            : undefined)
+      return e ? { id: e.id, nome: e.nome } : undefined
     },
   }),
 )

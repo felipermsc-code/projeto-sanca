@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { dimensionar } from './dimensionamento'
 import { BANCO_PADRAO, completarCodigos, MATERIAIS_PADRAO, migrarBanco, PARAMETROS_PADRAO } from './padroes'
 import { camadasVala, definirCodigoItem, escoramentoAutomatico, PREMISSAS_PADRAO, faixaEscavacao, faixaLargura, larguraVala, orcar, type BancoCustos } from './quantitativos'
+import { recomendarEscoramento } from './escoramentoMos'
 import type { No, Rede } from './tipos'
 
 const no = (id: string, x: number, cota: number): No => ({
@@ -296,5 +297,55 @@ describe('PV existente', () => {
   it('avisa quando falta a cota de fundo medida', () => {
     const r2 = dimensionar({ ...rede, nos: [nos[0], nos[1], { ...nos[2], cotaFundoFixa: null }] }, PARAMETROS_PADRAO, MATERIAIS_PADRAO)
     expect(r2.observacoes.some((o) => /existente sem cota de fundo/.test(o.mensagem))).toBe(true)
+  })
+})
+
+describe('escoramento do orçamento = o da planta de escavação (MOS 05)', () => {
+  // terreno subindo: o 2º trecho fica fundo (vala > 3 m)
+  const rede: Rede = {
+    nos: [no('1', 0, 100), no('2', 80, 100.5), no('3', 160, 103)],
+    trechos: [
+      { id: '1', nome: 'T1', noMontante: '1', noJusante: '2' },
+      { id: '2', nome: 'T2', noMontante: '2', noJusante: '3', tipoSolo: 'areia' },
+    ],
+  }
+  const res = dimensionar(rede, PARAMETROS_PADRAO, MATERIAIS_PADRAO)
+  const banco = { ...BANCO_PADRAO, criterioVala: 'nbr17015' as const, soloPadrao: 'argila' as const }
+  const o = orcar(rede, res, MATERIAIS_PADRAO, banco)
+
+  it('cada trecho recebe o tipo recomendado pelo manual', () => {
+    o.trechos.forEach((q) => {
+      const r = res.trechos.find((x) => x.trechoId === q.trechoId)!
+      const hMax = Math.max(r.profundidadeValaMontante, r.profundidadeValaJusante)
+      const solo = rede.trechos.find((t) => t.id === q.trechoId)!.tipoSolo ?? 'argila'
+      expect(q.escoramentoId).toBe(recomendarEscoramento(hMax, solo, 0).principal.id)
+    })
+    expect(o.trechos.map((q) => q.escoramentoId)).not.toContain('pontalete')
+  })
+
+  it('uma composição SINAPI por faixa de profundidade média e largura', () => {
+    const itens = o.itens.filter((i) => i.chave.startsWith('escoramento|') && i.quantidade > 0)
+    expect(itens.length).toBeGreaterThan(0)
+    for (const it of itens) {
+      const [, id, fi, fj] = it.chave.split('|')
+      const e = banco.escoramentos.find((x) => x.id === id)!
+      if (e.codigos) expect(it.codigo).toBe(e.codigos[Number(fi)][Number(fj)])
+      const ts = o.trechos.filter((q) => q.escoramentoId === id && (!e.codigos || (q.faixaEscoramento[0] === Number(fi) && q.faixaEscoramento[1] === Number(fj))))
+      expect(it.quantidade).toBeCloseTo(ts.reduce((s, q) => s + q.areaEscoramento, 0), 9)
+    }
+  })
+
+  it('família de códigos: base + 2·faixa + largura', () => {
+    const e = BANCO_PADRAO.escoramentos.find((x) => x.id === 'continuo-madeira')!
+    expect(e.codigos).toEqual([['101582', '101583'], ['101584', '101585'], ['101586', '101587']])
+    const b = definirCodigoItem(BANCO_PADRAO, 'escoramento|continuo-madeira|1|0', '999')
+    expect(b.escoramentos.find((x) => x.id === 'continuo-madeira')!.codigos![1]).toEqual(['999', '101585'])
+  })
+
+  it('banco antigo recebe os tipos do manual e os códigos por faixa', () => {
+    const antigo = { ...BANCO_PADRAO, escoramentos: BANCO_PADRAO.escoramentos.slice(0, 9).map(({ codigos: _, ...e }) => e) } as BancoCustos
+    const b = migrarBanco(antigo)
+    expect(b.escoramentos.map((e) => e.id)).toEqual(BANCO_PADRAO.escoramentos.map((e) => e.id))
+    expect(b.escoramentos.find((e) => e.id === 'pontalete')!.codigos![0][0]).toBe('101570')
   })
 })

@@ -324,7 +324,12 @@ export default function BancoCustosView({ parte }: { parte: 'materiais' | 'custo
 
       <section>
         <h3>Escoramentos</h3>
-        <p className="nota">No modo automático, cada trecho recebe o primeiro escoramento da lista cuja faixa contém a profundidade máxima da vala.</p>
+        <p className="nota">
+          No modo automático, com larguras pela NBR 17015, cada trecho recebe o tipo recomendado pelo Manual de Obras de Saneamento (Módulo 05),
+          o mesmo da planta de escavação; pela CORSAN, o da tabela de solos; com tabela própria, o primeiro da lista cuja faixa contém a
+          profundidade máxima da vala. Tipos com família SINAPI (pontaleteamento, descontínuo, contínuo, blindagem) saem no orçamento com uma
+          composição por faixa de profundidade média e largura; o código de cada faixa pode ser editado na planilha orçamentária.
+        </p>
         <TabelaEditavel<Escoramento>
           linhas={banco.escoramentos}
           chave={(e) => e.id}

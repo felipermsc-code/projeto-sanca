@@ -1,4 +1,4 @@
-import { PREMISSAS_PADRAO, type BancoCustos, type CustoCodigo, type Pavimento, type PrecoTubo, type TipoPV } from './quantitativos'
+import { codigosEscoramento, PREMISSAS_PADRAO, type BancoCustos, type Escoramento, type CustoCodigo, type Pavimento, type PrecoTubo, type TipoPV } from './quantitativos'
 import type { Material, ParametrosCalculo } from './tipos'
 
 /**
@@ -115,6 +115,38 @@ const ESCAVACAO_PADRAO: CustoCodigo[][] = [
   esc([90, 88, 85], [null, null, null]), // acima de 6,0 m
 ]
 
+/**
+ * Escoramentos do banco de custos. Os SINAPI 03/2023 de escoramento de vala
+ * (m² de parede) têm uma composição por profundidade (0–1,5 / 1,5–3 /
+ * 3–4,5 m) × largura (< 1,5 / 1,5–2,5 m): `codigos` guarda a família e o
+ * orçamento escolhe a do trecho. Famílias: pontaleteamento 101570–101575,
+ * descontínuo 101576–101581, contínuo 101582–101587, blindagem 101600–101605
+ * (execução, não inclui material). Os tipos metálicos e o hamburguês do
+ * Manual de Obras de Saneamento não têm composição equivalente no SINAPI
+ * (ficam sem código, como composição própria).
+ */
+export const ESCORAMENTOS_PADRAO: Escoramento[] = [
+  { id: 'sem', nome: 'Sem escoramento', classe: 'sem', profMin: 0, profMax: 1.25, custo: 0 },
+  { id: 'pontalete', nome: 'Pontaleteamento', classe: 'sem', profMin: 1.25, profMax: 2, custo: 18, codigo: '101572', codigos: codigosEscoramento(101570) },
+  { id: 'descontinuo', nome: 'Descontínuo', classe: 'descontinuo', profMin: 2, profMax: 3, custo: 30, codigo: '101578', codigos: codigosEscoramento(101576) },
+  { id: 'continuo', nome: 'Contínuo', classe: 'descontinuo', profMin: 3, profMax: 4, custo: 45, codigo: '101586', codigos: codigosEscoramento(101582) },
+  { id: 'especial', nome: 'Especial', classe: 'especial', profMin: 4, profMax: 6, custo: 70 },
+  { id: 'metalico', nome: 'Metálico-madeira', classe: 'metalico', profMin: 6, profMax: 99, custo: 120 },
+  // tipos da tabela da CORSAN (usados quando o critério de vala é CORSAN)
+  { id: 'blindagem-leve', nome: 'Blindagem leve', classe: 'descontinuo', profMin: 1.26, profMax: 1.99, custo: 35, codigo: '101602', codigos: codigosEscoramento(101600) },
+  { id: 'blindagem-pesada', nome: 'Blindagem pesada', classe: 'especial', profMin: 3, profMax: 5.99, custo: 80, codigo: '101604', codigos: codigosEscoramento(101600) },
+  { id: 'estaca-prancha', nome: 'Estaca-prancha', classe: 'metalico', profMin: 6, profMax: 99, custo: 150 },
+  // tipos do Manual de Obras de Saneamento, Módulo 05 (usados pelo critério NBR 17015; ids = IdEscoramentoMos)
+  { id: 'pontalete-madeira', nome: 'Pontalete de madeira (MOS 050101)', classe: 'sem', profMin: 1.25, profMax: 2, custo: 18, codigo: '101572', codigos: codigosEscoramento(101570) },
+  { id: 'descontinuo-madeira', nome: 'Descontínuo de madeira (MOS 050102)', classe: 'descontinuo', profMin: 1.25, profMax: 3, custo: 30, codigo: '101578', codigos: codigosEscoramento(101576) },
+  { id: 'continuo-madeira', nome: 'Contínuo de madeira (MOS 050103)', classe: 'descontinuo', profMin: 1.25, profMax: 3, custo: 45, codigo: '101584', codigos: codigosEscoramento(101582) },
+  { id: 'pontalete-metalico', nome: 'Pontalete metálico (MOS 050201)', classe: 'sem', profMin: 1.25, profMax: 2, custo: 25 },
+  { id: 'chapa-metalica', nome: 'Contínuo com chapa metálica (MOS 050202)', classe: 'descontinuo', profMin: 1.25, profMax: 2, custo: 60 },
+  { id: 'chapa-perfis', nome: 'Contínuo com chapa e perfis metálicos (MOS 050203)', classe: 'especial', profMin: 3, profMax: 4.5, custo: 90 },
+  { id: 'hamburgues', nome: 'Misto tipo hamburguês (MOS 050301)', classe: 'metalico', profMin: 4.5, profMax: 99, custo: 120 },
+  { id: 'caixa', nome: 'Metálico tipo caixa (MOS 0504)', classe: 'especial', profMin: 1.25, profMax: 4.5, custo: 35, codigo: '101602', codigos: codigosEscoramento(101600) },
+]
+
 export const BANCO_PADRAO: BancoCustos = {
   tubos: precosTubos(MATERIAIS_PADRAO),
   pvs: [
@@ -167,18 +199,7 @@ export const BANCO_PADRAO: BancoCustos = {
     { id: 'gramado', nome: 'Gramado', retirada: 0, recomposicao: 15, passeio: true },
     { id: 'sem', nome: 'Sem revestimento', retirada: 0, recomposicao: 0 },
   ],
-  escoramentos: [
-    { id: 'sem', nome: 'Sem escoramento', classe: 'sem', profMin: 0, profMax: 1.25, custo: 0 },
-    { id: 'pontalete', nome: 'Pontaleteamento', classe: 'sem', profMin: 1.25, profMax: 2, custo: 18, codigo: '101572' }, // TIPO PONTALETEAMENTO, PROF. 1,5 A 3,0 M, LARGURA < 1,5 M (m²)
-    { id: 'descontinuo', nome: 'Descontínuo', classe: 'descontinuo', profMin: 2, profMax: 3, custo: 30, codigo: '101578' }, // TIPO DESCONTÍNUO, PROF. 1,5 A 3,0 M, LARGURA < 1,5 M
-    { id: 'continuo', nome: 'Contínuo', classe: 'descontinuo', profMin: 3, profMax: 4, custo: 45, codigo: '101586' }, // TIPO CONTÍNUO, PROF. 3,0 A 4,5 M, LARGURA < 1,5 M
-    { id: 'especial', nome: 'Especial', classe: 'especial', profMin: 4, profMax: 6, custo: 70 },
-    { id: 'metalico', nome: 'Metálico-madeira', classe: 'metalico', profMin: 6, profMax: 99, custo: 120 },
-    // tipos da tabela da CORSAN (usados quando o critério de vala é CORSAN)
-    { id: 'blindagem-leve', nome: 'Blindagem leve', classe: 'descontinuo', profMin: 1.26, profMax: 1.99, custo: 35, codigo: '101602' }, // TIPO BLINDAGEM, PROF. 1,5 A 3,0 M, LARGURA < 1,5 M (execução, não inclui material)
-    { id: 'blindagem-pesada', nome: 'Blindagem pesada', classe: 'especial', profMin: 3, profMax: 5.99, custo: 80, codigo: '101604' }, // TIPO BLINDAGEM, PROF. 3,0 A 4,5 M, LARGURA < 1,5 M (execução, não inclui material)
-    { id: 'estaca-prancha', nome: 'Estaca-prancha', classe: 'metalico', profMin: 6, profMax: 99, custo: 150 },
-  ],
+  escoramentos: ESCORAMENTOS_PADRAO,
   escavacao: ESCAVACAO_PADRAO,
   reaterro: 35,
   // 93378: REATERRO MECANIZADO DE VALA COM RETROESCAVADEIRA, LARGURA ATÉ 0,8 M, PROFUNDIDADE ATÉ 1,5 M,
@@ -304,5 +325,11 @@ export function migrarBanco(b: BancoCustos): BancoCustos {
   })
   // tipos do padrão CASAN (por balão) e tubo de queda, ausentes em bancos antigos
   for (const d of P.pvs) if ((d.balao || d.sigla === 'TUBO-QUEDA') && !pvs.some((p) => p.sigla === d.sigla)) pvs.push(structuredClone(d))
-  return { ...b, escavacao: escavacao as CustoCodigo[][], pvs, pavimentos }
+  // códigos SINAPI por faixa (só onde o código não foi alterado) e tipos do MOS 05, ausentes em bancos antigos
+  const escoramentos = b.escoramentos.map((e) => {
+    const d = P.escoramentos.find((x) => x.id === e.id)
+    return e.codigos === undefined && d?.codigos && (e.codigo ?? null) === (d.codigo ?? null) ? { ...e, codigos: structuredClone(d.codigos) } : e
+  })
+  for (const d of P.escoramentos) if (!escoramentos.some((e) => e.id === d.id)) escoramentos.push(structuredClone(d))
+  return { ...b, escavacao: escavacao as CustoCodigo[][], pvs, pavimentos, escoramentos }
 }

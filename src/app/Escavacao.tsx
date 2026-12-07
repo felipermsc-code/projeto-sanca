@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ESCORAMENTOS_MOS, NOMES_ESCORAMENTO, NOMES_SOLO, recomendarEscoramento, REGRAS_GERAIS_MOS, TEXTO_CRITERIO, type CriterioBotaFora, type TipoSolo } from '../engine'
+import { ESCORAMENTOS_MOS, NOMES_SOLO, recomendarEscoramento, REGRAS_GERAIS_MOS, TEXTO_CRITERIO, type CriterioBotaFora, type TipoSolo } from '../engine'
 import { desenharEscavacao } from './plantas'
 import { BotoesExportar, VisualizadorDesenho } from './VisualizadorDesenho'
 import { fmt, usePlanoEscavacao } from './resultado'
@@ -72,7 +72,7 @@ export default function Escavacao() {
         <b>Critérios.</b>{' '}
         {banco.criterioVala === 'corsan'
           ? 'Largura de vala e escoramento pela tabela de solos da CORSAN (Cap. 04), conforme DN, profundidade máxima do trecho e solo.'
-          : 'Largura de vala pela ABNT NBR 17015:2023 (Anexo B, Tabela B.1 – esgoto), conforme DN, cota de corte máxima do trecho e tipo de escoramento. O tipo de escoramento é indicativo (profundidade e solo); o definitivo vem do cálculo do escoramento (NBR 17015, 4.2.7).'}{' '}
+          : 'Largura de vala pela ABNT NBR 17015:2023 (Anexo B, Tabela B.1 – esgoto), conforme DN, cota de corte máxima do trecho e tipo de escoramento. O escoramento de cada trecho é o recomendado pelo Manual de Obras de Saneamento (Módulo 05) pela profundidade e pelo solo, e é o mesmo do orçamento; pode ser trocado no trecho (painel ou aba Orçamento). O definitivo vem do cálculo do escoramento (NBR 17015, 4.2.7).'}{' '}
         Escavações com mais de 1,25 m devem ser escoradas ou ter taludes (NR-18, 18.7.2.8). {TEXTO_CRITERIO[banco.criterioBotaFora]}.
         {banco.criterioVala === 'manual' && (
           <div>O orçamento está usando as tabelas por material; escolha NBR 17015 ou CORSAN acima para que as quantidades sigam esta planta.</div>
@@ -100,7 +100,7 @@ export default function Escavacao() {
             <th>Solo</th>
             <th>Prof. vala mont/jus (m)</th>
             <th>Escoramento</th>
-            <th title="Manual de Obras de Saneamento, Módulo 05 (SANEPAR): tipo que melhor se aplica ao trecho; passe o mouse para ver o porquê">
+            <th title="Manual de Obras de Saneamento, Módulo 05 (SANEPAR): tipo que melhor se aplica ao trecho e alternativas; passe o mouse para ver o porquê. O escoramento adotado é o do orçamento.">
               Recomendado (MOS 05)
             </th>
             <th>Largura vala (m)</th>
@@ -135,14 +135,20 @@ export default function Escavacao() {
               <td className="calc">
                 {fmt(v.profMontante)} / {fmt(v.profJusante)}
               </td>
-              <td className="calc">{NOMES_ESCORAMENTO[v.escoramento]}</td>
+              <td className="calc" style={{ textAlign: 'left' }}>{v.escoramentoNome}</td>
               {(() => {
                 const r = recomendarEscoramento(v.profMax, v.solo, v.larguraVala)
                 const dica = [r.justificativa, ...r.alternativas.map((a) => `Alternativa: ${a.e.nome} — ${a.quando}.`)].join('\n')
                 return (
                   <td className="calc" style={{ textAlign: 'left' }} title={dica}>
-                    {r.principal.nome}
-                    {r.principal.item !== '–' ? ` (${r.principal.item})` : ''}
+                    {r.principal.id === v.escoramento ? (
+                      <span className="nota">o adotado</span>
+                    ) : (
+                      <>
+                        {r.principal.nome}
+                        {r.principal.item !== '–' ? ` (${r.principal.item})` : ''}
+                      </>
+                    )}
                     {r.alternativas.length > 0 && <span className="nota"> · alt.: {r.alternativas.map((a) => a.e.nome).join(', ')}</span>}
                   </td>
                 )

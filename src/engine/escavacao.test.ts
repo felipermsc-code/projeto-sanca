@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dimensionar } from './dimensionamento'
-import { distanciaBotaFora, escoramentoCorsan, escoramentoNbr, larguraCorsan, larguraNbr, larguraPavimentoNbr, planoEscavacao } from './escavacao'
+import { distanciaBotaFora, escoramentoCorsan, escoramentoNbr, larguraCorsan, larguraNbr, larguraPavimentoNbr, planoEscavacao, valaPorCriterio } from './escavacao'
 import { BANCO_PADRAO, MATERIAIS_PADRAO, PARAMETROS_PADRAO } from './padroes'
 import { orcar } from './quantitativos'
 import type { No, Rede } from './tipos'
@@ -96,5 +96,17 @@ describe('planta de escavação e orçamento com critério CORSAN', () => {
         expect(q.escoramentoId).toBe(pl[i].escoramento)
       })
     }
+  })
+})
+
+describe('escoramento pelo Manual de Obras de Saneamento (critério NBR 17015)', () => {
+  it('tipo do MOS 05 e largura pela coluna equivalente da NBR 17015', () => {
+    expect(valaPorCriterio('nbr17015', 150, 1.6, 'argila', false).escoramento).toBe('pontalete-madeira')
+    expect(valaPorCriterio('nbr17015', 150, 1.6, 'areia', false).escoramento).toBe('chapa-metalica')
+    expect(valaPorCriterio('nbr17015', 150, 2.5, 'argila', false).escoramento).toBe('descontinuo-madeira')
+    expect(valaPorCriterio('nbr17015', 150, 4, 'silte', false).escoramento).toBe('chapa-perfis')
+    expect(valaPorCriterio('nbr17015', 150, 5, 'argila', false).escoramento).toBe('hamburgues')
+    expect(valaPorCriterio('nbr17015', 150, 2.5, 'areia', false).vala).toBe(larguraNbr(150, 2.5, 'continuo'))
+    expect(valaPorCriterio('nbr17015', 150, 4, 'argila', false).vala).toBe(larguraNbr(150, 4, 'especial'))
   })
 })

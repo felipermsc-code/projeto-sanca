@@ -148,7 +148,16 @@ npm run build
   ≤3 argila descontínuo / demais contínuo de madeira; ≤4,5 chapa e perfis; >4,5 hamburguês;
   caixa só como alternativa fora de via (item pela largura). Coluna "Recomendado (MOS 05)" na aba
   Escavação (justificativa no mouse), tabela da base recolhível e subseção no memorial (8.2).
-  Indicativo; não muda o orçamento (que segue o banco de custos).
+  **O orçamento reflete o traçado** (pedido do usuário): no critério NBR 17015 o escoramento do
+  trecho é o recomendado pelo MOS (`valaPorCriterio`; largura pela coluna equivalente da Tabela B.1,
+  `classeNbrMos`), o mesmo na planta de escavação, no memorial e na planilha. Troca no trecho
+  (`escoramentoId`) ou escoramento padrão também aparecem na planta (`OpcoesEscavacao.escoramento`,
+  `ValaTrecho.escoramentoNome`). Banco tem uma linha por tipo do MOS (ids = `IdEscoramentoMos`);
+  `Escoramento.codigos` = família SINAPI por profundidade média (0–1,5/1,5–3/3–4,5) × largura
+  (<1,5/1,5–2,5): pontalete 101570…, descontínuo 101576…, contínuo 101582…, blindagem 101600…
+  (caixa). Chapa metálica, chapa e perfis, pontalete metálico e hamburguês: sem código (não há
+  equivalente). Uma linha da planilha por tipo × faixa (`escoramento|id|i|j`); `migrarBanco`
+  acrescenta os tipos e as famílias a bancos antigos.
 
 ### Poços de visita: padrão CASAN (Anexo 8, enviado pelo usuário)
 - `engine/pv.ts`: tabela "Dimensões dos PVs com coletores" — balão pela

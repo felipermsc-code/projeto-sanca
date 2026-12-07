@@ -6,7 +6,6 @@ import {
   NOME_MATERIAL_BALAO,
   PADRAO_PV_CASAN,
   TUBO_QUEDA_CASAN,
-  NOMES_ESCORAMENTO,
   NOMES_SOLO,
   ESCORAMENTOS_MOS,
   REGRAS_GERAIS_MOS,
@@ -70,7 +69,7 @@ export function gerarMemorial(p: Projeto, r: ResultadoCalculo, o: Orcamento, pla
   const extEscorada = comEscoramento.reduce((a, v) => a + v.extensao, 0)
   const extValas = valas.reduce((a, v) => a + v.extensao, 0)
   const porEscoramento = new Map<string, number>()
-  valas.forEach((v) => porEscoramento.set(NOMES_ESCORAMENTO[v.escoramento], (porEscoramento.get(NOMES_ESCORAMENTO[v.escoramento]) ?? 0) + v.extensao))
+  valas.forEach((v) => porEscoramento.set(v.escoramentoNome, (porEscoramento.get(v.escoramentoNome) ?? 0) + v.extensao))
   const hMaxRede = hValas.length ? Math.max(...hValas) : 0
   const afastMax = valas.length ? Math.max(...valas.map((v) => v.distanciaBotaFora)) : 0
   const largs = valas.map((v) => v.larguraVala)
@@ -282,8 +281,12 @@ taludes estáveis. O desmoronamento de paredes de vala é uma das principais cau
 estável no momento da escavação e romper depois, por alívio de tensões, secagem, chuva, vibração do tráfego ou sobrecarga na borda, e o
 soterramento ocorre sem aviso. Em vias urbanas a escavação em talude geralmente não é viável por falta de espaço, por isso o projeto prevê
 escoramento.</p>
-<p>A NBR 17015 apresenta os tipos de escoramento (Anexo C) e deixa a escolha ao projeto. O tipo indicado em cada trecho é <b>indicativo</b>,
-definido pela profundidade da vala e pelo tipo de solo (solo padrão do projeto: ${NOMES_SOLO[b.soloPadrao].toLowerCase()}): solos arenosos,
+<p>A NBR 17015 apresenta os tipos de escoramento (Anexo C) e deixa a escolha ao projeto. ${
+  b.criterioVala === 'corsan'
+    ? 'O tipo de cada trecho segue a tabela de solos da CORSAN'
+    : 'O tipo de cada trecho é o recomendado pelo Manual de Obras de Saneamento, Módulo 05 (ver adiante)'
+}, salvo escolha própria no trecho, e é <b>o mesmo considerado no orçamento</b> (uma composição SINAPI por faixa de profundidade e
+largura da vala). É definido pela profundidade da vala e pelo tipo de solo (solo padrão do projeto: ${NOMES_SOLO[b.soloPadrao].toLowerCase()}): solos arenosos,
 sem coesão, exigem escoramento contínuo já em profundidades menores; argilas, que têm coesão, admitem escoramento descontínuo até
 profundidades maiores. O tipo definitivo deve ser confirmado pelo executor com base em sondagens, na presença de água e nas condições locais.</p>
 ${
@@ -303,8 +306,8 @@ ${ESCORAMENTOS_MOS.filter((e) => e.id !== 'sem')
   .join('')}</table>
 <p>A recomendação de cada trecho segue a profundidade máxima da vala, o solo e a largura: solos coesivos (argila) admitem sistemas
 abertos (pontalete, descontínuo); solos sem coesão (areia, silte) pedem parede contínua; acima de 3,00 m, sistemas cravados (chapa e
-perfis metálicos) e, acima de 4,50 m, o misto tipo hamburguês. O metálico tipo caixa só é admitido fora de vias públicas. A escolha é
-indicativa: o manual atribui a definição final ao executor e à fiscalização, conforme o terreno, o nível d’água e as condições locais.</p>
+perfis metálicos) e, acima de 4,50 m, o misto tipo hamburguês. O metálico tipo caixa só é admitido fora de vias públicas. O tipo
+recomendado é o adotado na planta de escavação e no orçamento; ainda assim, o manual atribui a definição final ao executor e à fiscalização, conforme o terreno, o nível d’água e as condições locais.</p>
 ${
   valas.length
     ? `<table class="larga"><tr><th>Trecho</th><th>Prof. máx. (m)</th><th>Solo</th><th>Recomendado</th><th>Justificativa</th><th>Alternativas</th></tr>${valas
@@ -357,7 +360,7 @@ ${valas
       fmt(v.profJusante),
       fmt(v.profMax),
       NOMES_SOLO[v.solo],
-      NOMES_ESCORAMENTO[v.escoramento],
+      v.escoramentoNome,
       fmt(v.larguraVala),
       fmt(v.larguraPavimento),
       fmt(v.distanciaBotaFora),
