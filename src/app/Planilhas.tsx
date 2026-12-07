@@ -1,5 +1,8 @@
 import type { No, Trecho } from '../engine'
+import { useMemo, useState } from 'react'
 import { baixarArquivo } from './arquivo'
+import { desenharDetalhesPV } from './detalhePV'
+import { BotoesExportar, VisualizadorDesenho } from './VisualizadorDesenho'
 import { CampoNumero, CampoTexto, TIPOS_NO, lerNumero } from './campos'
 import { COLUNAS_QUADRO_PV, linhasQuadroPV } from './quadroPV'
 import { fmt, statusPorTrecho, useResultado } from './resultado'
@@ -371,7 +374,9 @@ export function PlanilhaPVs() {
   const projeto = useProjeto((s) => s.projeto)
   const setSelecao = useProjeto((s) => s.setSelecao)
   const resultado = useResultado()
-  const linhas = linhasQuadroPV(projeto, resultado)
+  const linhas = useMemo(() => linhasQuadroPV(projeto, resultado), [projeto, resultado])
+  const [escala, setEscala] = useState(25)
+  const desenho = useMemo(() => desenharDetalhesPV(linhas, { escala, titulo: `DETALHES DOS POÇOS DE VISITA - ${projeto.nome}` }), [linhas, escala, projeto.nome])
 
   function exportarCSV() {
     const esc = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
@@ -409,6 +414,20 @@ export function PlanilhaPVs() {
           ))}
         </tbody>
       </table>
+      <h3 style={{ margin: '16px 0 6px' }}>Detalhes típicos dos PVs</h3>
+      <div className="barra-tabela">
+        <label>
+          Escala 1:{' '}
+          <select value={escala} onChange={(e) => setEscala(Number(e.target.value))} aria-label="Escala dos detalhes">
+            {[20, 25, 50].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+        </label>
+        <span className="espaco" />
+        <BotoesExportar desenho={desenho} nome="detalhes dos PVs" />
+      </div>
+      <VisualizadorDesenho desenho={desenho} />
     </div>
   )
 }

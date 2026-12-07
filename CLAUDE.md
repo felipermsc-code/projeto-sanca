@@ -137,6 +137,28 @@ npm run build
     trechos, DMT, espessura, o que a composição inclui).
 - Tabela de solos da CORSAN (Caderno de Encargos, Cap. 04) mantida como alternativa.
 
+### Poços de visita: padrão CASAN (Anexo 8, enviado pelo usuário)
+- `engine/pv.ts`: tabela "Dimensões dos PVs com coletores" — balão pela
+  profundidade (≤1,20 só ponta seca → Ø600 Tipo 01; ≤2,50 → 800; ≤4,00 → 1000;
+  >4,00 → 1200) e pelo DN de saída (150/300/400/500/600/700/800); vale a linha
+  mais exigente. Tipos: 01 Ø600, 02 Ø800 (tubo inteiro), 03 Ø1000/chaminé 600,
+  04 Ø1200/chaminé 800, 05 Ø1500 anéis, 06 Ø1500 alvenaria (DN 700/800). DN > 800 =
+  projeto específico. Chaminé ≤ 0,90 m, laje de redução 0,20 (alturas indicativas).
+  Tampão FºFº D400 Ø600 (Tipos 01–03) / Ø800 (04–05). `ResultadoNo.detalhe` (só PV e TQ;
+  pontas secas continuam TL).
+- **Tubo de queda pela tabela CASAN** por DN do tubo que chega (150 0,70; 200 0,85;
+  250 1,10; 300 1,25; 350 1,55; 400 1,65; acima, 1,65), queda ≥ altura → TQ.
+  `parametros.tuboQuedaCasan` (padrão true); desligado volta ao `degrauMaximo` único.
+- Aba **PVs**: quadro (`app/quadroPV.ts`, CSV) + detalhes típicos (`app/detalhePV.ts`,
+  um corte por tipo/balão, desenhado com a maior profundidade do grupo; DWG).
+- Orçamento: PV e TQ pela linha do banco com o `balao` do PV (PV-800 97978/98409,
+  PV-1000 98410/97983, PV-1200 102139/97987, PV-1500 102141/97991, PV-1500-ALV
+  97992/97993; tampão 6240 só no Ø600 — não há insumo de tampão 800 no SINAPI
+  03/2023) + TUBO-QUEDA (un de conexões + m de queda, sem código). `migrarBanco`
+  acrescenta essas linhas a bancos antigos.
+- Memorial: seção 7 justificada (escolha do balão, constituição, almofada 10 %,
+  canaleta φ/2, impermeabilização, fundação, tampão D400, tubo de queda, quadro).
+
 ### Formatos de CAD: somente DWG
 - O usuário usa AutoCAD e pediu **só DWG** para importar e exportar (DXF foi
   removido da interface e do código).
