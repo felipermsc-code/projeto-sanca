@@ -22,7 +22,7 @@ describe('folha de detalhes dos PVs', () => {
   it('Tipo 01 usa o detalhe do projetista e o DWG mantém hachuras e camadas', async () => {
     const w = desenharDetalhesPV([linha('1', 1.1, 150, true), linha('2', 2, 150, false)], { escala: 25, titulo: 'T' })
     const hach = w.entidades.filter((e) => e.t === 'hachura')
-    expect(hach.length).toBe(48) // Tipo 01 e Tipo 02 (mesmo desenho)
+    expect(hach.length).toBe(50) // Tipo 01 e Tipo 02 (mesmo desenho, com um tubo a mais)
     expect(w.entidades.some((e) => e.t === 'texto' && e.s === 'POÇO DE VISITA - TIPO 1')).toBe(true)
     expect(w.camadas.has('HACH_CONCRETO')).toBe(true)
     // o modelo fica abaixo do título da folha
@@ -33,7 +33,7 @@ describe('folha de detalhes dos PVs', () => {
     const blob = await paraDwg(w)
     const doc = DwgReader.readFromStream(await blob.arrayBuffer(), () => {})
     const lidas = [...doc.entities!].filter((e) => String((e as { objectName?: string }).objectName) === 'HATCH') as unknown as { pattern: { name: string; lines: unknown[] } }[]
-    expect(lidas.length).toBe(48)
+    expect(lidas.length).toBe(50)
     expect(lidas.some((h) => h.pattern.name === 'AR-CONC' && h.pattern.lines.length === 13)).toBe(true)
   })
 })
@@ -52,5 +52,9 @@ describe('Tipo 02', () => {
     for (const t of ['ANEL DE AJUSTE PARA TAMPÃO DN800', 'ANEL DE AJUSTE PARA BOLSA DN800', 'BICA CORRIDA', '0,80m']) expect(txt).toContain(t)
     expect(txt.filter((t) => t === 'Ø300mm').length).toBe(2)
     expect(txt.filter((t) => t === '30').length).toBe(2)
+    // corpo em dois tubos: chaminé + câmara do balão, cada um com sua chamada
+    expect(txt).toContain('CÂMARA BALÃO')
+    expect(txt.filter((t) => t === 'TUBO DE CONCRETO ARMADO').length).toBe(2)
+    expect(txt).toContain('TUBO DE CONCRETO PS DN800 COM FUNDO PRÉ-MOLDADO')
   })
 })

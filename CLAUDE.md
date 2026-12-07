@@ -158,7 +158,10 @@ npm run build
   tipos redesenhados entram do mesmo jeito. **Tipo 02 (Ø800) usa o mesmo desenho** (pedido do
   usuário), por `variante` com troca de textos: cota 60→80, PA-2 DN800, laje 120X120, títulos,
   anéis de ajuste DN800, bica corrida, C = 0,80 m (solo mole), pré-furo Ø300 (cota 25→30),
-  conferidos no Tipo 02 da folha da CASAN; tampão continua DN 600. `Desenho` tem entidade `hachura` (DWG: HATCH;
+  conferidos no Tipo 02 da folha da CASAN; tampão continua DN 600.
+  Corpo em **dois tubos** (chaminé + câmara do balão) por `comMaisUmTubo`: copia o tubo da
+  chaminé e a chamada dele 0,52 m abaixo, desce o que está abaixo da junta e estica as cotas
+  (encadeadas BASE LAJE / CHAMINÉ / CÂMARA BALÃO / BASE LAJE). Título "TUBO DE CONCRETO PS DN800…". `Desenho` tem entidade `hachura` (DWG: HATCH;
   tela: preenchimento ou padrão recortado), cor própria `k` e polilinha tracejada.
 - **Ponta seca = PV** pelo padrão CASAN (Tipo 01 até 1,20 m e DN 150; mais funda, Tipo 02+).
   `parametros.pontaSecaTL` (desmarcado por padrão) volta ao terminal de limpeza. Orçamento:

@@ -22,15 +22,75 @@ function variante(m: ModeloDesenho, trocas: Record<string, string>): ModeloDesen
   return { ...m, entidades: m.entidades.map((e) => (e.t === 'texto' && trocas[e.s] != null ? { ...e, s: trocas[e.s] } : e)) }
 }
 
+type Ent = ModeloDesenho['entidades'][number]
+const ysDe = (e: Ent): number[] =>
+  e.t === 'linha' ? [e.y1, e.y2] : e.t === 'polilinha' ? e.pts.map((p) => p[1]) : e.t === 'hachura' ? e.aneis.flat().map((p) => p[1]) : e.t === 'solido' ? [e.a[1], e.b[1], e.d[1]] : [e.y]
+const xsDe = (e: Ent): number[] =>
+  e.t === 'linha' ? [e.x1, e.x2] : e.t === 'polilinha' ? e.pts.map((p) => p[0]) : e.t === 'hachura' ? e.aneis.flat().map((p) => p[0]) : e.t === 'solido' ? [e.a[0], e.b[0], e.d[0]] : [e.x]
+/** aplica f(y) a todos os pontos da entidade */
+function moverY(e: Ent, f: (y: number) => number): Ent {
+  const P = ([x, y]: Pt): Pt => [x, f(y)]
+  switch (e.t) {
+    case 'linha':
+      return { ...e, y1: f(e.y1), y2: f(e.y2) }
+    case 'polilinha':
+      return { ...e, pts: e.pts.map(P) }
+    case 'hachura':
+      return { ...e, aneis: e.aneis.map((a) => a.map(P)) }
+    case 'solido':
+      return { ...e, a: P(e.a), b: P(e.b), d: P(e.d) }
+    default:
+      return { ...e, y: f(e.y) }
+  }
+}
+
+/**
+ * Acrescenta ao corte mais um tubo igual ao da chaminé (topo da bolsa em
+ * `topo`, ponta em `ponta`, passo `passo` entre bolsas), como no AutoCAD:
+ * o que está todo abaixo da junta desce um passo; o que atravessa a junta
+ * (linhas de cota) é esticado; o tubo e a chamada dele são copiados um passo abaixo.
+ * A cota do tubo copiado recebe o texto `nomeCota`.
+ */
+function comMaisUmTubo(m: ModeloDesenho, op: { topo: number; ponta: number; passo: number; nomeCota: string; cotaTubo: string }): ModeloDesenho {
+  const { topo, ponta, passo } = op
+  const junta = topo - passo // topo da bolsa do tubo de baixo
+  const eps = 0.005
+  const desce = (y: number) => y - passo
+  const out: Ent[] = []
+  for (const e of m.entidades) {
+    const ys = ysDe(e)
+    const xs = xsDe(e)
+    const y0 = Math.min(...ys)
+    const y1 = Math.max(...ys)
+    const tubo = (e.c === 'CONTORNO' || e.c.startsWith('HACH')) && Math.abs(y0 - ponta) < eps && Math.abs(y1 - topo) < eps
+    // chamada do tubo (texto e linhas à esquerda do PV, na altura do tubo)
+    const chamada = Math.max(...xs) < -0.36 && y0 > ponta + 0.1 && y1 < topo - 0.25 && e.c !== 'COTAS'
+    if (tubo || chamada) {
+      out.push(e, moverY(e, desce))
+    } else if (y1 <= junta + eps) {
+      out.push(moverY(e, desce))
+      // traço de cota na junta da ponta do tubo de cima: fica também no lugar (cotas encadeadas)
+      if (e.c === 'COTAS' && Math.abs(y1 - ponta) < 0.015 && Math.min(...xs) > 0.5) out.push(e)
+    } else if (y0 < junta - eps) {
+      out.push(moverY(e, (y) => (y < junta - eps ? y - passo : y)))
+    } else out.push(e)
+  }
+  // texto da cota do tubo novo: cópia do texto da cota do tubo de cima
+  const t = m.entidades.find((e) => e.t === 'texto' && e.s === op.cotaTubo)
+  if (t && t.t === 'texto') out.push({ ...t, s: op.nomeCota, y: t.y - passo + (passo - (topo - ponta)) / 2 })
+  return { ...m, entidades: out }
+}
+
 /**
  * Tipo 02 (Ø800): mesmo desenho do Tipo 01 (pedido do usuário), com os textos
  * do Tipo 02 da folha da CASAN (Anexo 8): diâmetro interno 80, laje do tampão
  * 120×120 (tampão continua DN 600), anéis de ajuste DN800, bica corrida,
- * C = 0,80 m em solo mole e pré-furo Ø300 mm.
+ * C = 0,80 m em solo mole, pré-furo Ø300 mm e corpo em dois tubos (chaminé e
+ * câmara do balão), como no corte da CASAN.
  */
 const MODELOS: Record<number, ModeloDesenho> = {
   1: tipo01,
-  2: variante(tipo01, {
+  2: variante(comMaisUmTubo(tipo01, { topo: -0.4, ponta: -0.98, passo: 0.52, nomeCota: 'CÂMARA BALÃO', cotaTubo: 'CHAMINÉ' }), {
     '60': '80',
     'PA-2 DN600 PONTA E BOLSA': 'PA-2 DN800 PONTA E BOLSA',
     'LAJE DO TAMPÃO 100X100': 'LAJE DO TAMPÃO 120X120',
@@ -41,7 +101,7 @@ const MODELOS: Record<number, ModeloDesenho> = {
     '25': '30',
     'Ø250mm': 'Ø300mm',
     'POÇO DE VISITA - TIPO 1': 'POÇO DE VISITA - TIPO 2',
-    'TUBO DE CONCRETO DN600 COM FUNDO PRÉ-MOLDADO': 'TUBO DE CONCRETO DN800 COM FUNDO PRÉ-MOLDADO',
+    'TUBO DE CONCRETO DN600 COM FUNDO PRÉ-MOLDADO': 'TUBO DE CONCRETO PS DN800 COM FUNDO PRÉ-MOLDADO',
   }),
 }
 
