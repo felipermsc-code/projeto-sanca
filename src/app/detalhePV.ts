@@ -23,8 +23,10 @@ function variante(m: ModeloDesenho, trocas: Record<string, string>): ModeloDesen
 }
 
 /**
- * Tipo 02 (Ø800): mesmo desenho do Tipo 01 (pedido do usuário), mudando só o
- * diâmetro interno e a laje do tampão; o tampão continua DN 600 (CASAN, Tipos 01 a 03).
+ * Tipo 02 (Ø800): mesmo desenho do Tipo 01 (pedido do usuário), com os textos
+ * do Tipo 02 da folha da CASAN (Anexo 8): diâmetro interno 80, laje do tampão
+ * 120×120 (tampão continua DN 600), anéis de ajuste DN800, bica corrida,
+ * C = 0,80 m em solo mole e pré-furo Ø300 mm.
  */
 const MODELOS: Record<number, ModeloDesenho> = {
   1: tipo01,
@@ -32,6 +34,12 @@ const MODELOS: Record<number, ModeloDesenho> = {
     '60': '80',
     'PA-2 DN600 PONTA E BOLSA': 'PA-2 DN800 PONTA E BOLSA',
     'LAJE DO TAMPÃO 100X100': 'LAJE DO TAMPÃO 120X120',
+    'ANEL DE AJUSTE PARA TAMPÃO': 'ANEL DE AJUSTE PARA TAMPÃO DN800',
+    'ANEL DE AJUSTE PARA BOLSA': 'ANEL DE AJUSTE PARA BOLSA DN800',
+    'LASTRO DE BRITA': 'BICA CORRIDA',
+    'Ø EXT. PV +0,40m': '0,80m',
+    '25': '30',
+    'Ø250mm': 'Ø300mm',
     'POÇO DE VISITA - TIPO 1': 'POÇO DE VISITA - TIPO 2',
     'TUBO DE CONCRETO DN600 COM FUNDO PRÉ-MOLDADO': 'TUBO DE CONCRETO DN800 COM FUNDO PRÉ-MOLDADO',
   }),

@@ -48,5 +48,9 @@ describe('Tipo 02', () => {
     expect(txt).toContain('CLASSE 400 - DN 600')
     expect(txt.filter((t) => t === '80').length).toBe(3)
     expect(txt.some((t) => /BALÃO Ø800/.test(t))).toBe(false)
+    // conforme o Tipo 02 da folha da CASAN
+    for (const t of ['ANEL DE AJUSTE PARA TAMPÃO DN800', 'ANEL DE AJUSTE PARA BOLSA DN800', 'BICA CORRIDA', '0,80m']) expect(txt).toContain(t)
+    expect(txt.filter((t) => t === 'Ø300mm').length).toBe(2)
+    expect(txt.filter((t) => t === '30').length).toBe(2)
   })
 })

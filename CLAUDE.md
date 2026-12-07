@@ -156,8 +156,9 @@ npm run build
   (explode cotas/blocos, arcos → polilinhas, hachuras com o padrão original, camadas e cores
   do arquivo). `MODELOS` em `detalhePV.ts` substitui o corte esquemático do tipo; outros
   tipos redesenhados entram do mesmo jeito. **Tipo 02 (Ø800) usa o mesmo desenho** (pedido do
-  usuário), por `variante` com troca de textos: cota 60→80, PA-2 DN800, laje 120X120, títulos;
-  tampão continua DN 600. `Desenho` tem entidade `hachura` (DWG: HATCH;
+  usuário), por `variante` com troca de textos: cota 60→80, PA-2 DN800, laje 120X120, títulos,
+  anéis de ajuste DN800, bica corrida, C = 0,80 m (solo mole), pré-furo Ø300 (cota 25→30),
+  conferidos no Tipo 02 da folha da CASAN; tampão continua DN 600. `Desenho` tem entidade `hachura` (DWG: HATCH;
   tela: preenchimento ou padrão recortado), cor própria `k` e polilinha tracejada.
 - **Ponta seca = PV** pelo padrão CASAN (Tipo 01 até 1,20 m e DN 150; mais funda, Tipo 02+).
   `parametros.pontaSecaTL` (desmarcado por padrão) volta ao terminal de limpeza. Orçamento:
