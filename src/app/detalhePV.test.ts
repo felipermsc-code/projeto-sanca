@@ -22,7 +22,7 @@ describe('folha de detalhes dos PVs', () => {
   it('Tipo 01 usa o detalhe do projetista e o DWG mantém hachuras e camadas', async () => {
     const w = desenharDetalhesPV([linha('1', 1.1, 150, true), linha('2', 2, 150, false)], { escala: 25, titulo: 'T' })
     const hach = w.entidades.filter((e) => e.t === 'hachura')
-    expect(hach.length).toBe(24)
+    expect(hach.length).toBe(48) // Tipo 01 e Tipo 02 (mesmo desenho)
     expect(w.entidades.some((e) => e.t === 'texto' && e.s === 'POÇO DE VISITA - TIPO 1')).toBe(true)
     expect(w.camadas.has('HACH_CONCRETO')).toBe(true)
     // o modelo fica abaixo do título da folha
@@ -33,7 +33,20 @@ describe('folha de detalhes dos PVs', () => {
     const blob = await paraDwg(w)
     const doc = DwgReader.readFromStream(await blob.arrayBuffer(), () => {})
     const lidas = [...doc.entities!].filter((e) => String((e as { objectName?: string }).objectName) === 'HATCH') as unknown as { pattern: { name: string; lines: unknown[] } }[]
-    expect(lidas.length).toBe(24)
+    expect(lidas.length).toBe(48)
     expect(lidas.some((h) => h.pattern.name === 'AR-CONC' && h.pattern.lines.length === 13)).toBe(true)
+  })
+})
+
+describe('Tipo 02', () => {
+  it('usa o desenho do Tipo 01 com diâmetro 800 e laje 120×120', () => {
+    const w = desenharDetalhesPV([linha('2', 2, 150, false)], { escala: 25, titulo: 'T' })
+    const txt = w.entidades.flatMap((e) => (e.t === 'texto' ? [e.s] : []))
+    expect(txt).toContain('POÇO DE VISITA - TIPO 2')
+    expect(txt).toContain('PA-2 DN800 PONTA E BOLSA')
+    expect(txt).toContain('LAJE DO TAMPÃO 120X120')
+    expect(txt).toContain('CLASSE 400 - DN 600')
+    expect(txt.filter((t) => t === '80').length).toBe(3)
+    expect(txt.some((t) => /BALÃO Ø800/.test(t))).toBe(false)
   })
 })

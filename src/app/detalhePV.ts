@@ -15,7 +15,27 @@ const br = (v: number, c = 2) => v.toFixed(c).replace('.', ',')
  * `scripts/detalhe-dwg-para-json.mjs`, em metros, eixo do PV em x = 0 e
  * pavimento em y = 0). Substituem o corte esquemático do tipo.
  */
-const MODELOS: Record<number, ModeloDesenho> = { 1: modeloTipo01 as unknown as ModeloDesenho }
+const tipo01 = modeloTipo01 as unknown as ModeloDesenho
+
+/** Mesmo desenho com outros textos (troca exata do texto inteiro). */
+function variante(m: ModeloDesenho, trocas: Record<string, string>): ModeloDesenho {
+  return { ...m, entidades: m.entidades.map((e) => (e.t === 'texto' && trocas[e.s] != null ? { ...e, s: trocas[e.s] } : e)) }
+}
+
+/**
+ * Tipo 02 (Ø800): mesmo desenho do Tipo 01 (pedido do usuário), mudando só o
+ * diâmetro interno e a laje do tampão; o tampão continua DN 600 (CASAN, Tipos 01 a 03).
+ */
+const MODELOS: Record<number, ModeloDesenho> = {
+  1: tipo01,
+  2: variante(tipo01, {
+    '60': '80',
+    'PA-2 DN600 PONTA E BOLSA': 'PA-2 DN800 PONTA E BOLSA',
+    'LAJE DO TAMPÃO 100X100': 'LAJE DO TAMPÃO 120X120',
+    'POÇO DE VISITA - TIPO 1': 'POÇO DE VISITA - TIPO 2',
+    'TUBO DE CONCRETO DN600 COM FUNDO PRÉ-MOLDADO': 'TUBO DE CONCRETO DN800 COM FUNDO PRÉ-MOLDADO',
+  }),
+}
 
 function extremos(m: ModeloDesenho) {
   const w = new Desenho()
@@ -244,7 +264,7 @@ export function desenharDetalhesPV(linhas: LinhaQuadroPV[], op: { escala: number
     '3. Tampão articulado de ferro fundido dúctil, classe D400 (NBR 10160), assentado em laje de tampão e anel de ajuste.',
     `4. Tubo de queda a partir da altura mínima da CASAN: ${TUBO_QUEDA_CASAN.map(([dn, a]) => `DN${dn} ${br(a)} m`).join(' · ')}.`,
     `5. Chaminé com até ${br(CHAMINE_MAX)} m do topo à laje de redução; alturas de chaminé e câmara se ajustam à modulação dos anéis.`,
-    `6. ${grupos.some((g) => MODELOS[g.d.tipo]) ? 'Tipo 01: detalhe padrão do projetista. Demais tipos: desenho' : 'Desenho'} esquemático, com espessuras de parede e de lajes indicativas; formas e armaduras conforme as folhas do padrão CASAN.`,
+    `6. ${grupos.some((g) => MODELOS[g.d.tipo]) ? `Tipos ${grupos.filter((g) => MODELOS[g.d.tipo]).map((g) => String(g.d.tipo).padStart(2, '0')).filter((v, i, a) => a.indexOf(v) === i).join(' e ')}: detalhe padrão do projetista. Demais tipos: desenho` : 'Desenho'} esquemático, com espessuras de parede e de lajes indicativas; formas e armaduras conforme as folhas do padrão CASAN.`,
     '7. PVs com balão maior que Ø1500 mm: projeto específico.',
   ]
   notas.forEach((t, i) => w.texto(i ? 'PV-TEXTO' : 'PV-TITULO', 0, yN - i * h * 1.6, i ? h * 0.85 : h * 1.1, t))
