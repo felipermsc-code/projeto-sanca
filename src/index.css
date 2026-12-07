@@ -956,3 +956,18 @@ input.fixado {
   flex-wrap: wrap;
   gap: 6px;
 }
+.base-escoramento {
+  margin-top: 12px;
+}
+.base-escoramento summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.base-escoramento td.texto {
+  text-align: left;
+  white-space: normal;
+  max-width: 340px;
+  padding: 4px 8px;
+  font-size: 12px;
+}

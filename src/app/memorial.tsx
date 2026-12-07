@@ -8,6 +8,9 @@ import {
   TUBO_QUEDA_CASAN,
   NOMES_ESCORAMENTO,
   NOMES_SOLO,
+  ESCORAMENTOS_MOS,
+  REGRAS_GERAIS_MOS,
+  recomendarEscoramento,
   TEXTO_CRITERIO,
   taxasLineares,
   vazaoMedia,
@@ -287,6 +290,36 @@ ${
   valas.length
     ? `<p>${comEscoramento.length ? `${comEscoramento.length} de ${valas.length} trechos (${fmt(extEscorada)} m de ${fmt(extValas)} m) precisam de escoramento.` : 'Nenhum trecho ultrapassa 1,25 m de profundidade; o escoramento não é obrigatório, mas deve ser usado sempre que o solo se mostrar instável.'}</p>
 <table><tr><th>Escoramento</th><th>Extensão (m)</th></tr>${[...porEscoramento].map(([k, v]) => linha([k, fmt(v)])).join('')}</table>`
+    : ''
+}
+
+<h4>Tipo de escoramento recomendado (Manual de Obras de Saneamento, Módulo 05)</h4>
+<p>Como referência das características de cada sistema adotou-se o <b>Manual de Obras de Saneamento – Módulo 05, Escoramento</b>
+(SANEPAR, 4ª ed., 2012), que especifica peças, espaçamentos, limites de uso e critério de medição. Regras gerais do manual:</p>
+<ul>${REGRAS_GERAIS_MOS.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+<table class="larga"><tr><th>Item</th><th>Tipo</th><th>Peças e espaçamentos</th><th>Prof. máx.</th><th>Via pública</th><th>Limites</th></tr>
+${ESCORAMENTOS_MOS.filter((e) => e.id !== 'sem')
+  .map((e) => linha([e.item, e.nome, e.pecas, e.profMax == null ? '–' : `${fmt(e.profMax)} m`, e.emViaPublica ? 'sim' : 'não', e.limites]))
+  .join('')}</table>
+<p>A recomendação de cada trecho segue a profundidade máxima da vala, o solo e a largura: solos coesivos (argila) admitem sistemas
+abertos (pontalete, descontínuo); solos sem coesão (areia, silte) pedem parede contínua; acima de 3,00 m, sistemas cravados (chapa e
+perfis metálicos) e, acima de 4,50 m, o misto tipo hamburguês. O metálico tipo caixa só é admitido fora de vias públicas. A escolha é
+indicativa: o manual atribui a definição final ao executor e à fiscalização, conforme o terreno, o nível d’água e as condições locais.</p>
+${
+  valas.length
+    ? `<table class="larga"><tr><th>Trecho</th><th>Prof. máx. (m)</th><th>Solo</th><th>Recomendado</th><th>Justificativa</th><th>Alternativas</th></tr>${valas
+        .map((v) => {
+          const r = recomendarEscoramento(v.profMax, v.solo, v.larguraVala)
+          return linha([
+            nomeT.get(v.trechoId)?.nome ?? '',
+            fmt(v.profMax),
+            NOMES_SOLO[v.solo],
+            `${r.principal.nome}${r.principal.item !== '–' ? ` (${r.principal.item})` : ''}`,
+            r.justificativa,
+            r.alternativas.map((a) => `${a.e.nome}: ${a.quando}`).join('; ') || '–',
+          ])
+        })
+        .join('')}</table>`
     : ''
 }
 

@@ -140,6 +140,15 @@ npm run build
   - As observações automáticas de cada item explicam o critério (faixa,
     trechos, DMT, espessura, o que a composição inclui).
 - Tabela de solos da CORSAN (Caderno de Encargos, Cap. 04) mantida como alternativa.
+- **Base de tipos de escoramento: MOS Módulo 05 (SANEPAR, 4ª ed., 2012)**, enviado pelo usuário
+  (`engine/escoramentoMos.ts`): 8 tipos (050101–050103 madeira, 050201–050203 metálico, 050301
+  hamburguês, 0504 caixa) com peças, espaçamentos, limites (chapa simples ≤ 2,00 m; caixa ≤ 4,50 m,
+  altura 3,50 m, **proibida em via pública**) e medição. `recomendarEscoramento(prof, solo, largura)`:
+  ≤1,25 sem (areia: pontalete); ≤2 argila pontalete / silte descontínuo / areia chapa metálica;
+  ≤3 argila descontínuo / demais contínuo de madeira; ≤4,5 chapa e perfis; >4,5 hamburguês;
+  caixa só como alternativa fora de via (item pela largura). Coluna "Recomendado (MOS 05)" na aba
+  Escavação (justificativa no mouse), tabela da base recolhível e subseção no memorial (8.2).
+  Indicativo; não muda o orçamento (que segue o banco de custos).
 
 ### Poços de visita: padrão CASAN (Anexo 8, enviado pelo usuário)
 - `engine/pv.ts`: tabela "Dimensões dos PVs com coletores" — balão pela

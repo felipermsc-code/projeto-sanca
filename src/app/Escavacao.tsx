@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { NOMES_ESCORAMENTO, NOMES_SOLO, TEXTO_CRITERIO, type CriterioBotaFora, type TipoSolo } from '../engine'
+import { ESCORAMENTOS_MOS, NOMES_ESCORAMENTO, NOMES_SOLO, recomendarEscoramento, REGRAS_GERAIS_MOS, TEXTO_CRITERIO, type CriterioBotaFora, type TipoSolo } from '../engine'
 import { desenharEscavacao } from './plantas'
 import { BotoesExportar, VisualizadorDesenho } from './VisualizadorDesenho'
 import { fmt, usePlanoEscavacao } from './resultado'
@@ -100,6 +100,9 @@ export default function Escavacao() {
             <th>Solo</th>
             <th>Prof. vala mont/jus (m)</th>
             <th>Escoramento</th>
+            <th title="Manual de Obras de Saneamento, Módulo 05 (SANEPAR): tipo que melhor se aplica ao trecho; passe o mouse para ver o porquê">
+              Recomendado (MOS 05)
+            </th>
             <th>Largura vala (m)</th>
             <th>Largura pavimento (m)</th>
             <th>Material a mais de (m)</th>
@@ -133,6 +136,17 @@ export default function Escavacao() {
                 {fmt(v.profMontante)} / {fmt(v.profJusante)}
               </td>
               <td className="calc">{NOMES_ESCORAMENTO[v.escoramento]}</td>
+              {(() => {
+                const r = recomendarEscoramento(v.profMax, v.solo, v.larguraVala)
+                const dica = [r.justificativa, ...r.alternativas.map((a) => `Alternativa: ${a.e.nome} — ${a.quando}.`)].join('\n')
+                return (
+                  <td className="calc" style={{ textAlign: 'left' }} title={dica}>
+                    {r.principal.nome}
+                    {r.principal.item !== '–' ? ` (${r.principal.item})` : ''}
+                    {r.alternativas.length > 0 && <span className="nota"> · alt.: {r.alternativas.map((a) => a.e.nome).join(', ')}</span>}
+                  </td>
+                )
+              })()}
               <td className="calc">{fmt(v.larguraVala)}</td>
               <td className="calc">{fmt(v.larguraPavimento)}</td>
               <td className="calc">{fmt(v.distanciaBotaFora)}</td>
@@ -141,6 +155,40 @@ export default function Escavacao() {
           ))}
         </tbody>
       </table>
+      <details className="base-escoramento">
+        <summary>Tipos de escoramento – Manual de Obras de Saneamento, Módulo 05 (SANEPAR, 4ª ed., 2012)</summary>
+        <ul className="nota">
+          {REGRAS_GERAIS_MOS.map((t) => (
+            <li key={t}>{t}</li>
+          ))}
+        </ul>
+        <table className="tabela quant">
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Tipo</th>
+              <th>Peças e espaçamentos</th>
+              <th>Prof. máx.</th>
+              <th>Via pública</th>
+              <th>Limites e cuidados</th>
+              <th>Medição</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ESCORAMENTOS_MOS.filter((e) => e.id !== 'sem').map((e) => (
+              <tr key={e.id}>
+                <td>{e.item}</td>
+                <td>{e.nome}</td>
+                <td className="texto">{e.pecas}</td>
+                <td>{e.profMax == null ? '–' : `${fmt(e.profMax)} m`}</td>
+                <td>{e.emViaPublica ? 'sim' : 'não'}</td>
+                <td className="texto">{e.limites}</td>
+                <td className="texto">{e.medicao}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </details>
     </div>
   )
 }
