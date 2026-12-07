@@ -210,6 +210,7 @@ npm run build
   memorial. Chaves internas (`rede-esgoto` no IndexedDB/localStorage e
   `banco-custos-rede-esgoto` nos arquivos de banco) ficam como estão, para
   não perder dados salvos.
+- **Memorial** (`memorial.tsx`, pedido do usuário: "bem detalhado e justificado"): cada critério com justificativa (tabela Critério/Valor/Justificativa); seções de traçado vertical e PVs, **escavação** (largura pela NBR 17015 e por que, escoramento NR-18 >1,25 m, **afastamento do material** max(h/2;1 m) justificado pela cunha de Rankine h·tg(45°−φ/2), queda de material, faixa NR-18 de 1 m, enxurrada; quadro de valas por trecho; recomendações de execução), camadas de reaterro, pavimento, bota-fora, quantitativos, orçamento com Cód. SINAPI e Observações e considerações finais. Recebe o plano de escavação (`usePlanoEscavacao`).
 - README.md foi esvaziado de propósito pelo usuário; não recriar.
 
 ## Pendências e ideias

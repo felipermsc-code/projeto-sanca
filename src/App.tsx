@@ -11,7 +11,7 @@ import Perfil from './app/Perfil'
 import PainelPropriedades from './app/PainelPropriedades'
 import { PlanilhaNos, PlanilhaObservacoes, PlanilhaResultados, PlanilhaTrechos } from './app/Planilhas'
 import { nomeFuso } from './app/geo'
-import { useOrcamento, useResultado } from './app/resultado'
+import { useOrcamento, usePlanoEscavacao, useResultado } from './app/resultado'
 import { gerarMemorial } from './app/memorial'
 import { useProjeto, type Aba } from './app/store'
 
@@ -55,6 +55,7 @@ function BotaoMemorial() {
   const projeto = useProjeto((s) => s.projeto)
   const resultado = useResultado()
   const orcamento = useOrcamento()
+  const plano = usePlanoEscavacao()
   const setMensagem = useProjeto((s) => s.setMensagem)
   function abrir() {
     const w = window.open('', '_blank')
@@ -63,7 +64,7 @@ function BotaoMemorial() {
       return
     }
     w.document.open()
-    w.document.write(gerarMemorial(projeto, resultado, orcamento))
+    w.document.write(gerarMemorial(projeto, resultado, orcamento, plano))
     w.document.close()
   }
   return (
