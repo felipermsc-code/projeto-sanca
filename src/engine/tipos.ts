@@ -1,3 +1,4 @@
+import type { DetalhePV } from './pv'
 import type { AjusteRugosidade } from './hidraulica'
 import type { TabelaVala } from './quantitativos'
 import type { OrigemCota } from './topografia'
@@ -103,8 +104,10 @@ export interface ParametrosCalculo {
   velocidadeMaxima: number
   /** m — abaixo disso não se cria degrau */
   degrauMinimo: number
-  /** m — acima disso o PV precisa de tubo de queda */
+  /** m — acima disso o PV precisa de tubo de queda (quando não se usa a tabela da CASAN) */
   degrauMaximo: number
+  /** altura mínima do tubo de queda pela tabela da CASAN, por DN do tubo que chega (em vez do degrau máximo único) */
+  tuboQuedaCasan?: boolean
   /** m/m */
   declividadeMinimaConstrutiva: number
   /** lâmina máxima admissível (NBR 9649: 0,75) */
@@ -194,6 +197,10 @@ export interface ResultadoNo {
   tipoSugerido: string
   /** todos os trechos ligados ao nó são de rede existente */
   existente: boolean
+  /** altura a partir da qual a queda exigiria tubo de queda, para o tubo de chegada da maior queda (m) */
+  limiteQueda: number
+  /** detalhe pelo padrão CASAN (PV e TQ) */
+  detalhe?: DetalhePV
 }
 
 export interface ResultadoCalculo {

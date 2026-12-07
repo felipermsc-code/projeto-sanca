@@ -1,3 +1,4 @@
+import { alturaTuboQueda, detalharPV } from './pv'
 import {
   declividadeMaximaVelocidade,
   declividadeMinimaTrativa,
@@ -311,19 +312,36 @@ function resultadosNos(
     const fundo = Math.min(...cotas)
     // degrau: diferença entre o tubo que chega e a saída (ou o fundo fixado, no PV final)
     const saidaMaisBaixa = rs.length ? Math.min(...rs.map((r) => r.cotaColetorMontante)) : (n.cotaFundoFixa ?? null)
-    const queda = saidaMaisBaixa != null ? Math.max(0, ...rc.map((c) => c.cotaColetorJusante - saidaMaisBaixa)) : 0
+    // limite do tubo de queda: tabela da CASAN pelo DN do tubo que chega, ou o degrau máximo único
+    const limite = (dn: number) => (p.tuboQuedaCasan ? alturaTuboQueda(dn) : p.degrauMaximo)
+    let queda = 0
+    let limiteQueda = p.tuboQuedaCasan ? alturaTuboQueda(rc[0]?.diametro ?? rs[0]?.diametro ?? 150) : p.degrauMaximo
+    let exigeTQ = false
+    if (saidaMaisBaixa != null)
+      for (const c of rc) {
+        const q = c.cotaColetorJusante - saidaMaisBaixa
+        const lim = limite(c.diametro)
+        if (q > queda) {
+          queda = q
+          limiteQueda = lim
+        }
+        if (q >= lim - EPS) exigeTQ = true
+      }
     let tipo = n.tipo || 'PV'
-    if (queda > p.degrauMaximo + EPS) {
+    if (exigeTQ) {
       tipo = 'TQ'
+      const f = (v: number) => v.toFixed(2).replace('.', ',')
       obs.push({
         nivel: 'aviso',
         noId: n.id,
-        mensagem: `Nó ${n.nome}: queda de ${queda.toFixed(2).replace('.', ',')} m exige tubo de queda (degrau máximo ${String(p.degrauMaximo).replace('.', ',')} m)`,
+        mensagem: `Nó ${n.nome}: queda de ${f(queda)} m exige tubo de queda (${p.tuboQuedaCasan ? `altura mínima CASAN ${f(limiteQueda)} m` : `degrau máximo ${f(p.degrauMaximo)} m`})`,
       })
     } else if (!rc.length && tipo === 'PV') {
       tipo = 'TL' // ponta seca: terminal de limpeza
     }
     const todos = [...rs, ...rc]
+    const prof = n.cotaTerreno - fundo
+    const dnSaida = Math.max(0, ...(rs.length ? rs : rc).map((r) => r.diametro))
     out.push({
       noId: n.id,
       cotaTerreno: n.cotaTerreno,
@@ -332,6 +350,8 @@ function resultadosNos(
       quedaMaxima: queda,
       tipoSugerido: tipo,
       existente: todos.length > 0 && todos.every((r) => r.existente),
+      limiteQueda,
+      detalhe: tipo === 'PV' || tipo === 'TQ' ? detalharPV(prof, dnSaida, !rc.length) : undefined,
     })
   }
   return out

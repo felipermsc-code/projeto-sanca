@@ -1,6 +1,7 @@
 import type { No, Trecho } from '../engine'
 import { baixarArquivo } from './arquivo'
 import { CampoNumero, CampoTexto, TIPOS_NO, lerNumero } from './campos'
+import { COLUNAS_QUADRO_PV, linhasQuadroPV } from './quadroPV'
 import { fmt, statusPorTrecho, useResultado } from './resultado'
 import { useProjeto } from './store'
 
@@ -357,6 +358,53 @@ export function PlanilhaObservacoes() {
               <td>{o.nivel === 'erro' ? 'Erro' : 'Aviso'}</td>
               <td>{o.trechoId ? `Trecho ${nomeT(o.trechoId)}` : o.noId ? `PV ${nomeN(o.noId)}` : ''}</td>
               <td>{o.mensagem}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** Quadro de PVs pelo padrão CASAN (tipo, balão, chaminé, bases, tampão, tubo de queda). */
+export function PlanilhaPVs() {
+  const projeto = useProjeto((s) => s.projeto)
+  const setSelecao = useProjeto((s) => s.setSelecao)
+  const resultado = useResultado()
+  const linhas = linhasQuadroPV(projeto, resultado)
+
+  function exportarCSV() {
+    const esc = (s: string) => (/[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s)
+    const csv = [COLUNAS_QUADRO_PV.map(([t]) => t), ...linhas.map((l) => COLUNAS_QUADRO_PV.map(([, f]) => f(l)))]
+      .map((l) => l.map(esc).join(';'))
+      .join('\r\n')
+    baixarArquivo(`${projeto.nome || 'projeto'} - quadro de PVs.csv`, new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }))
+  }
+
+  if (!linhas.length) return <p className="vazio pad">Sem PVs calculados: trace a rede e informe as cotas do terreno.</p>
+  return (
+    <div className="tabela-wrap">
+      <div className="barra-tabela">
+        <button onClick={exportarCSV}>Exportar para Excel (CSV)</button>
+        <span className="nota">
+          Padrão CASAN (Anexo 8 – Poço de visita em concreto e tampão FºFº): balão pela profundidade e pelo DN de saída, valendo o mais
+          exigente; tubo de queda a partir da altura mínima por DN. Alturas de chaminé e câmara são indicativas.
+        </span>
+      </div>
+      <table className="tabela resultados">
+        <thead>
+          <tr>
+            {COLUNAS_QUADRO_PV.map(([t]) => (
+              <th key={t}>{t}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {linhas.map((l) => (
+            <tr key={l.noId} className={l.d.especifico ? 'st-erro' : l.tuboQueda ? 'st-aviso' : ''} onClick={() => setSelecao({ tipo: 'no', id: l.noId })}>
+              {COLUNAS_QUADRO_PV.map(([t, f]) => (
+                <td key={t}>{f(l)}</td>
+              ))}
             </tr>
           ))}
         </tbody>

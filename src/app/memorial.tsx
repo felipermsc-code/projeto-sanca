@@ -1,5 +1,11 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
+  CHAMINE_MAX,
+  FUNDACAO_PV,
+  LAJE_REDUCAO,
+  NOME_MATERIAL_BALAO,
+  PADRAO_PV_CASAN,
+  TUBO_QUEDA_CASAN,
   NOMES_ESCORAMENTO,
   NOMES_SOLO,
   TEXTO_CRITERIO,
@@ -12,6 +18,7 @@ import {
 import { nomeFuso } from './geo'
 import { Desenho } from './Perfil'
 import { coletores, montarPerfil } from './perfil'
+import { COLUNAS_QUADRO_PV, linhasQuadroPV } from './quadroPV'
 import { fmt, moeda, statusPorTrecho } from './resultado'
 import { seloSvg, SIMBOLO_SVG } from './simbolos'
 import type { Projeto } from './store'
@@ -65,6 +72,12 @@ export function gerarMemorial(p: Projeto, r: ResultadoCalculo, o: Orcamento, pla
   const afastMax = valas.length ? Math.max(...valas.map((v) => v.distanciaBotaFora)) : 0
   const largs = valas.map((v) => v.larguraVala)
   const faixaLargura = !largs.length ? '' : Math.min(...largs) === Math.max(...largs) ? `largura de ${fmt(largs[0])} m` : `largura entre ${fmt(Math.min(...largs))} m e ${fmt(Math.max(...largs))} m`
+  const quadro = linhasQuadroPV(p, r)
+  const porBalao = new Map<string, number>()
+  quadro.forEach((l) => {
+    const k = `Tipo ${String(l.d.tipo).padStart(2, '0')} (balão Ø ${l.d.balao} mm)`
+    porBalao.set(k, (porBalao.get(k) ?? 0) + 1)
+  })
   const obsItem = (chave: string, auto: string) => p.obsOrcamento?.[chave] ?? auto
 
   const linha = (cels: (string | number)[]) => `<tr>${cels.map((c) => `<td>${typeof c === 'number' ? c : esc(c)}</td>`).join('')}</tr>`
@@ -116,6 +129,7 @@ escoramento (Anexo C), disposição do material escavado (4.2.6 e 4.2.7), remoç
 <li><b>NR-18</b> – Segurança e saúde no trabalho na indústria da construção: escavações (18.7), faixa livre de cargas nas bordas
 (18.7.2.7) e proteção obrigatória de escavações com mais de 1,25 m (18.7.2.8).</li>
 <li><b>CORSAN</b> – Caderno de Encargos, Cap. 04 (tabela de solos), usado como referência complementar.</li>
+<li><b>CASAN</b> – Anexo 8: Padrão poço de visita em concreto e tampão de ferro fundido (Tipos 01 a 06, dimensões dos poços e altura mínima do tubo de queda); <b>ABNT NBR 10160</b> – Tampões e grelhas de ferro fundido dúctil.</li>
 <li><b>SINAPI</b> – Sistema Nacional de Pesquisa de Custos e Índices da Construção Civil, para composições e insumos do orçamento.</li>
 </ul>
 <p>Quando há divergência, prevalece a seguinte ordem: normas da ABNT, NR-18 (que é obrigatória e prevalece em tudo o que se refere à
@@ -150,7 +164,7 @@ ${linhaJ('Velocidade máxima', `${fmt(pr.velocidadeMaxima)} m/s`, 'NBR 9649: lim
 ${linhaJ('Recobrimento mínimo (sobre a geratriz superior)', `${fmt(pr.recobrimentoMinimo)} m`, 'Protege o tubo das cargas de tráfego e de impacto e permite a passagem das ligações prediais por cima de outras interferências. É medido a partir da geratriz superior (topo do tubo), que é onde a carga atua.')}
 ${linhaJ('Profundidade máxima', `${fmt(pr.profundidadeMaxima)} m`, 'Acima dela crescem o custo e o risco das escavações e as ligações prediais deixam de ser viáveis; trechos mais profundos devem ser avaliados (coletor auxiliar, estação elevatória).')}
 ${linhaJ('Declividade mínima construtiva', `${fmt(pr.declividadeMinimaConstrutiva, 4)} m/m`, 'Piso adotado sobre a declividade mínima hidráulica: declividades muito pequenas são difíceis de executar com precisão e qualquer erro de assentamento cria trechos em contrapendente, onde se acumulam sólidos.')}
-${linhaJ('Degrau mínimo / máximo', `${fmt(pr.degrauMinimo)} / ${fmt(pr.degrauMaximo)} m`, 'Quedas pequenas são absorvidas na calha do poço; acima do máximo, a queda livre causaria respingos, desprendimento de gases e erosão da base do poço, e por isso é feita por tubo de queda.')}
+${linhaJ('Degrau mínimo / tubo de queda', pr.tuboQuedaCasan ? `${fmt(pr.degrauMinimo)} m / tabela CASAN por DN` : `${fmt(pr.degrauMinimo)} / ${fmt(pr.degrauMaximo)} m`, 'Quedas pequenas são absorvidas na calha do poço; acima do máximo, a queda livre causaria respingos, desprendimento de gases e erosão da base do poço, e por isso é feita por tubo de queda.')}
 ${linhaJ('Distância máxima entre singularidades', `${fmt(pr.distanciaMaximaPV, 0)} m`, 'Limitada pelo alcance dos equipamentos de inspeção e desobstrução.')}
 ${linhaJ('Fórmula de resistência', pr.metodo === 'manning' ? 'Manning' : 'Universal (Colebrook-White)', pr.metodo === 'manning' ? 'Fórmula empírica consagrada para condutos livres.' : 'Fórmula de base física, válida para todos os regimes de escoamento turbulento; o termo de rugosidade é escrito para condutos livres (k/12R<sub>h</sub>).')}
 ${linhaJ('Rugosidade', pr.ajusteRugosidade === 'material' ? 'valor do material' : `ajustada pela velocidade (curva ${pr.ajusteRugosidade})`, 'Considera o envelhecimento do tubo e a película biológica que se forma nas paredes ao longo da operação.')}
@@ -179,13 +193,13 @@ que leva à velocidade máxima com a vazão de fim de plano.</p>
 <p><b>Lâmina e velocidade crítica.</b> A lâmina final não excede ${fmt(pr.laminaMaxima)} D; quando a velocidade final supera a velocidade crítica
 <span class="formula">V<sub>c</sub> = 6 √(g R<sub>h</sub>)</span>, a lâmina é limitada a ${fmt(pr.laminaMaximaAerada)} D.</p>
 
-<h2>6. Traçado vertical e poços de visita</h2>
+<h2>6. Traçado vertical</h2>
 <p><b>Assentamento.</b> O coletor é assentado com o recobrimento mínimo, acompanhando o terreno quando a declividade deste é suficiente, ou
 com a declividade mínima nos demais casos. Essa regra minimiza a profundidade das valas, que é o principal fator de custo e de risco da obra.</p>
 <p><b>Concordância nos poços.</b> O tubo de saída tem a geratriz superior concordante com a do tubo de chegada mais baixo. Assim, quando o
 diâmetro aumenta, o nível d'água do tubo de chegada não fica abaixo do nível do tubo de saída, o que evitaria remanso para montante.</p>
 <p><b>Degraus e tubos de queda.</b> Em terrenos íngremes a declividade é limitada pela velocidade máxima e a diferença é vencida com degrau
-no poço; quedas acima de ${fmt(pr.degrauMaximo)} m recebem tubo de queda. Quando a cota de fundo de um poço é fixada (por exemplo, para
+no poço; ${pr.tuboQuedaCasan ? 'quedas a partir da altura mínima da CASAN para o diâmetro do tubo que chega (item 7.3)' : `quedas acima de ${fmt(pr.degrauMaximo)} m`} recebem tubo de queda. Quando a cota de fundo de um poço é fixada (por exemplo, para
 ligar a uma rede existente), a saída parte dessa cota; o tubo que chega é calculado normalmente e a diferença até o fundo é tratada como
 degrau. O tubo que chega só é elevado ao fundo fixado se o cálculo o colocasse abaixo dele.</p>
 <p><b>Diâmetros.</b> Adota-se o menor diâmetro comercial que atende a todos os critérios, sem redução de diâmetro para jusante, para que
@@ -196,8 +210,61 @@ um objeto que passe por um trecho não fique retido no seguinte.</p>
       : 'A profundidade de escavação foi tomada igual à profundidade da geratriz inferior do coletor (altura do leito igual a zero nos parâmetros); se for executado leito sob o tubo, a escavação aumenta na espessura do leito.'
   }</p>
 
-<h2>7. Escavação das valas</h2>
-<h3>7.1 Largura da vala</h3>
+<h2>7. Poços de visita (padrão CASAN)</h2>
+<p>Os poços de visita seguem o padrão da CASAN (Anexo 8 – Padrão poço de visita em concreto e tampão de ferro fundido, Tipos 01 a 06).
+O poço é o ponto de acesso à rede para inspeção e desobstrução e o local onde o escoamento muda de direção, de diâmetro ou de declividade
+e onde os coletores se encontram; por isso suas dimensões dependem da profundidade (espaço para o operador descer e trabalhar) e do diâmetro
+dos tubos (espaço para a canaleta e para as concordâncias).</p>
+<h3>7.1 Escolha do tipo e do diâmetro do balão</h3>
+<table><tr><th>Profundidade do PV</th><th>DN máx. de saída (mm)</th><th>Balão Ø (mm)</th><th>Base de concreto Ø (mm)</th><th>Base de brita Ø (mm)</th><th>Material do balão</th><th>Tipo</th></tr>
+${PADRAO_PV_CASAN.map((l, i) => linha([l.profMax == null ? (i === 3 ? 'acima de 4,00 m' : '–') : `até ${fmt(l.profMax)} m`, String(l.dnMax), l.balao === 600 ? '600 (ponta seca)' : String(l.balao), String(l.baseConcreto), String(l.baseBrita), NOME_MATERIAL_BALAO[l.material], ['01', '02', '03', '04', '05', '06', '06'][i]])).join('')}</table>
+<p>Para cada poço, o balão é o da linha mais exigente entre a profundidade e o maior diâmetro de saída. Poços mais profundos precisam de
+câmara maior para que o operador desça com segurança, se movimente e opere os equipamentos de desobstrução; diâmetros maiores precisam
+de câmara maior para acomodar a canaleta e as concordâncias das chegadas. O Tipo 01 (tubo DN 600 com fundo pré-moldado) só se aplica a
+pontas secas rasas. Acima de DN 1500 o poço é objeto de projeto específico.</p>
+<h3>7.2 Constituição</h3>
+<ul>
+<li><b>Balão e chaminé:</b> tubos de concreto armado PA-2 ponta e bolsa; nos Tipos 03 a 05 a câmara (balão) é reduzida para a chaminé por
+uma laje de redução (${fmt(LAJE_REDUCAO * 100, 0)} cm). A chaminé, com até ${fmt(CHAMINE_MAX)} m do topo à laje de redução, apenas dá passagem ao operador; a parte
+de trabalho é a câmara, que deve ficar com a maior altura possível.</li>
+<li><b>Fundo:</b> laje de fundo concretada no tubo (ou fundo pré-moldado no Tipo 01), com <b>almofada</b> de concreto alisado com aditivo
+impermeabilizante, inclinada a 10 % em direção à <b>canaleta</b>, que tem a altura da meia seção do tubo (φ/2). A canaleta conduz o
+esgoto de forma contínua de cada chegada até a saída, sem turbulência e sem zonas mortas onde os sólidos se depositariam; a almofada
+inclinada devolve à canaleta o que transborda e dá apoio aos pés do operador.</li>
+<li><b>Juntas e impermeabilização:</b> juntas com argamassa com aditivo impermeabilizante; o poço é impermeabilizado interna e
+externamente com tinta asfáltica. Isso impede a entrada de água do lençol (que aumentaria a vazão da rede e carrearia solo, abrindo
+vazios no entorno) e a saída de esgoto para o solo e o lençol.</li>
+<li><b>Fundação:</b> lastro de brita (bica corrida) de ${fmt(FUNDACAO_PV.mole.lastro * 100, 0)} cm e, em solo mole, camada de rachão de ${fmt(FUNDACAO_PV.mole.rachao * 100, 0)} cm,
+com o diâmetro da base indicado na tabela; distribui o peso do poço e das cargas do tráfego e evita recalques que desalinhariam os tubos.</li>
+<li><b>Tampão:</b> articulado, de ferro fundido dúctil, classe D400 (carga de ensaio de 400 kN), Ø 600 mm nos Tipos 01 a 03 e Ø 800 mm
+nos Tipos 04 e 05, assentado em laje de tampão e anel de ajuste. A classe D400 é a indicada para vias com tráfego de veículos pesados;
+a articulação impede que a tampa seja retirada e perdida e reduz o risco de queda no poço aberto.</li>
+<li><b>Bases em alvenaria</b> de tijolos maciços ou blocos de concreto (Tipo 06) só para coletores DN 700 e 800, como prevê o padrão.</li>
+</ul>
+<h3>7.3 Tubo de queda</h3>
+<p>${
+    pr.tuboQuedaCasan
+      ? `Quando a diferença entre a chegada de um tubo e o fundo do poço atinge a altura mínima da tabela da CASAN, a queda é feita por
+<b>tubo de queda</b>. A altura cresce com o diâmetro porque tubos maiores têm vazão e energia maiores e a queda livre de pouca altura
+ainda é absorvida pela canaleta; acima do limite, o jato livre causaria respingos sobre o operador, desprendimento de gases (sulfeto de
+hidrogênio), erosão do fundo e da almofada e dificuldade de acesso.`
+      : `Quedas acima de ${fmt(pr.degrauMaximo)} m são feitas por tubo de queda (degrau máximo único definido no projeto).`
+  }</p>
+<table><tr><th>DN da tubulação (mm)</th>${TUBO_QUEDA_CASAN.map(([d]) => `<th>${d}</th>`).join('')}</tr>
+<tr><td>Altura mínima (m)</td>${TUBO_QUEDA_CASAN.map(([, h]) => `<td>${fmt(h)}</td>`).join('')}</tr></table>
+<h3>7.4 Quadro dos poços de visita</h3>
+${
+  quadro.length
+    ? `<table class="larga"><tr>${COLUNAS_QUADRO_PV.map(([t]) => `<th>${esc(t)}</th>`).join('')}</tr>
+${quadro.map((l) => `<tr>${COLUNAS_QUADRO_PV.map(([, f]) => `<td>${esc(f(l))}</td>`).join('')}</tr>`).join('')}</table>
+<p>Resumo: ${[...porBalao].map(([k, v]) => `${v} PV(s) ${k}`).join('; ')}${quadro.some((l) => l.tuboQueda) ? `; ${quadro.filter((l) => l.tuboQueda).length} com tubo de queda` : ''}.
+As alturas de chaminé e câmara são indicativas e se ajustam à modulação dos anéis na montagem. Os desenhos típicos de cada tipo usado
+estão na folha de detalhes dos PVs.</p>`
+    : '<p>Não há poços de visita novos no projeto.</p>'
+}
+
+<h2>8. Escavação das valas</h2>
+<h3>8.1 Largura da vala</h3>
 <p>As larguras foram definidas pela <b>${criterioVala}</b>, em função do diâmetro do tubo, da profundidade da vala e do tipo de escoramento.
 A largura não é apenas a do tubo: ela precisa deixar espaço livre de cada lado para que o operário alinhe e nivele o tubo, execute as juntas e,
 principalmente, <b>compacte a envoltória lateral</b>. Em tubos flexíveis como os de PVC, a resistência às cargas do solo e do tráfego vem do
@@ -206,7 +273,7 @@ compactação e o tubo se ovaliza além do admissível. As larguras crescem com 
 escoramento ocupam espaço dentro da vala e porque valas profundas exigem mais espaço de trabalho e de circulação.</p>
 ${valas.length ? `<p>Na rede projetada, as valas têm profundidade máxima de ${fmt(hMaxRede)} m e ${faixaLargura}.</p>` : ''}
 
-<h3>7.2 Escoramento</h3>
+<h3>8.2 Escoramento</h3>
 <p>Pela NR-18 (18.7.2.8), <b>toda escavação com mais de 1,25 m de profundidade deve ter as paredes protegidas</b> por escoramento ou
 taludes estáveis. O desmoronamento de paredes de vala é uma das principais causas de acidentes fatais na construção: o solo pode parecer
 estável no momento da escavação e romper depois, por alívio de tensões, secagem, chuva, vibração do tráfego ou sobrecarga na borda, e o
@@ -223,7 +290,7 @@ ${
     : ''
 }
 
-<h3>7.3 Afastamento do material escavado</h3>
+<h3>8.3 Afastamento do material escavado</h3>
 <p>Critério adotado: <b>${esc(TEXTO_CRITERIO[b.criterioBotaFora])}</b>.</p>
 <div class="formula">d<sub>mín</sub> = ${b.criterioBotaFora === 'corsan' ? 'máx(h; 1,00 m)' : 'máx(h/2; 1,00 m)'}, &nbsp; medida da borda da vala</div>
 <p>O afastamento tem os seguintes motivos:</p>
@@ -243,7 +310,7 @@ de cargas junto às bordas, que também serve de passagem para os trabalhadores,
 ${valas.length ? ` Nesta rede, o maior afastamento exigido é de ${fmt(afastMax)} m. Onde a via não comportar o depósito lateral, o material deve ser carregado e removido à medida que é escavado.` : ''} A planta de escavação mostra, para cada
 trecho, a largura da vala e as linhas-limite do material de cada lado.</p>
 
-<h3>7.4 Quadro das valas por trecho</h3>
+<h3>8.4 Quadro das valas por trecho</h3>
 ${
   valas.length
     ? `<table class="larga"><tr><th>Trecho</th><th>DN</th><th>Ext. (m)</th><th>Prof. mont. (m)</th><th>Prof. jus. (m)</th><th>Prof. máx. (m)</th><th>Solo</th><th>Escoramento</th><th>Largura vala (m)</th><th>Largura pavimento (m)</th><th>Afastamento do material (m)</th><th>Volume (m³)</th></tr>
@@ -269,7 +336,7 @@ ${valas
     : '<p>Não há trechos novos a escavar.</p>'
 }
 
-<h3>7.5 Recomendações de execução</h3>
+<h3>8.5 Recomendações de execução</h3>
 <ul>
 <li>Antes da escavação, localizar as interferências (redes de água, drenagem, gás, energia e telecomunicações) por cadastro e sondagem manual.</li>
 <li>Escavar de jusante para montante, para que a água de chuva ou de infiltração escoe pela vala já aberta e não se acumule na frente de trabalho.</li>
@@ -278,8 +345,8 @@ ${valas
 <li>Manter a sinalização e o isolamento da vala, com acesso ao fundo por escadas, conforme a NR-18.</li>
 </ul>
 
-<h2>8. Assentamento, reaterro e recomposição</h2>
-<h3>8.1 Camadas da vala</h3>
+<h2>9. Assentamento, reaterro e recomposição</h2>
+<h3>9.1 Camadas da vala</h3>
 <p>O preenchimento segue o detalhe de vala da NBR 17015 para tubos flexíveis, de baixo para cima:</p>
 <table><tr><th>Camada</th><th>Espessura</th><th>Execução e justificativa</th></tr>
 ${linhaJ('Leito de assentamento', pr.alturaBerco > 0 ? cm(pr.alturaBerco) : 'não previsto (0 cm)', 'Apoio uniforme do tubo em todo o comprimento, sem pontos de contato com pedras ou com o fundo irregular da escavação, que concentrariam cargas e romperiam ou deformariam o tubo.')}
@@ -293,19 +360,19 @@ ${linhaJ('Pavimento', cm(pm.espessuraPavimento), 'Recomposição com o mesmo tip
 selecionado trazido de fora); ${fmt(pm.reaproveitamentoReaterro * 100, 0)} % do reaterro final com o solo escavado; diâmetro externo igual a
 ${fmt(pm.fatorDiametroExterno, 2)} × DN. O solo escavado só deve ser usado na envoltória se estiver livre de pedras, torrões e matéria orgânica.</p>
 
-<h3>8.2 Remoção e recomposição do pavimento</h3>
+<h3>9.2 Remoção e recomposição do pavimento</h3>
 <p>O pavimento é cortado numa largura maior que a da vala: ${pm.sobrelarguraPavimento != null ? `${cm(pm.sobrelarguraPavimento)} além da vala de cada lado` : '0,15 m de cada lado nas vias e 0,10 m nos passeios (NBR 17015)'}.
 As bordas da vala são perturbadas pela escavação e pelo escoramento; com a sobrelargura, a junta entre o pavimento novo e o antigo fica
 apoiada em solo não perturbado, o que evita trincas e afundamentos ao longo da junta. A área pavimentada considerada é de
 ${fmt(pm.fracaoPavimentada * 100, 0)} % da extensão dos trechos.</p>
 
-<h3>8.3 Material excedente (bota-fora)</h3>
+<h3>9.3 Material excedente (bota-fora)</h3>
 <p>O volume de solo que não volta para a vala (o volume ocupado pelo tubo, pelos materiais trazidos de fora e pela parte do solo não
 reaproveitada) é levado ao bota-fora. O volume transportado é multiplicado pelo empolamento (${fmt(pm.empolamento, 2)}), porque o solo
 escavado ocupa mais volume solto do que no corte. A distância média de transporte adotada é de ${fmt(pm.dmt, 1)} km; o local de
 bota-fora deve ser licenciado.</p>
 
-<h3>8.4 Quantitativos de escavação e reaterro</h3>
+<h3>9.4 Quantitativos de escavação e reaterro</h3>
 <table class="dados">
 ${linha(['Escavação (m³)', fmt(soma((q) => q.escavacao))])}
 ${linha(['Leito de assentamento (m³)', fmt(soma((q) => q.leito))])}
@@ -320,14 +387,14 @@ ${linha(['Pavimento removido e recomposto (m²)', fmt(soma((q) => q.areaPaviment
 </table>
 <p class="nota">Escavação calculada pela extensão horizontal; tubo, leito e envoltória pelo comprimento inclinado do tubo.</p>
 
-<h2>9. Resumo da rede</h2>
+<h2>10. Resumo da rede</h2>
 <table><tr><th>Tubulação</th><th>Extensão (m)</th></tr>
 ${[...porDN].map(([k, v]) => linha([k, fmt(v)])).join('')}
 ${linha(['Total', fmt(r.extensaoTotal)])}</table>
 <table><tr><th>Singularidades</th><th>Quantidade</th></tr>${[...tipos].map(([k, v]) => linha([k, v])).join('')}</table>
 <p>Profundidade dos poços: mínima ${fmt(Math.min(...profs))} m, média ${fmt(profs.reduce((a, b) => a + b, 0) / Math.max(1, profs.length))} m, máxima ${fmt(Math.max(...profs))} m.</p>
 
-<h2>10. Planilha de dimensionamento</h2>
+<h2>11. Planilha de dimensionamento</h2>
 <table class="larga"><tr><th>Col.</th><th>Trecho</th><th>PV mont.</th><th>PV jus.</th><th>Ext. (m)</th><th>Q ini (l/s)</th><th>Q fim (l/s)</th><th>DN</th><th>I (m/m)</th>
 <th>CT mont.</th><th>CT jus.</th><th>CC mont.</th><th>CC jus.</th><th>Prof. mont.</th><th>Prof. jus.</th><th>y/D fim</th><th>V fim (m/s)</th><th>Vc (m/s)</th><th>σ (Pa)</th></tr>
 ${ordenados
@@ -358,7 +425,7 @@ ${ordenados
   .join('')}</table>
 <p class="nota">CT: cota do terreno · CC: cota do coletor (geratriz inferior) · Q: vazões de projeto · σ: tensão trativa no início de plano.</p>
 
-<h2>11. Verificações</h2>
+<h2>12. Verificações</h2>
 ${
   r.observacoes.length
     ? `<p${erros ? ' class="erro"' : ''}>${erros ? `Há ${erros} erro(s) a corrigir antes da emissão final.` : 'Avisos registrados no dimensionamento:'}</p>
@@ -366,10 +433,10 @@ ${
     : '<p>Todos os trechos atendem aos critérios de dimensionamento adotados.</p>'
 }
 
-<h2>12. Perfis longitudinais</h2>
+<h2>13. Perfis longitudinais</h2>
 ${perfis}
 
-<h2>13. Estimativa de custo</h2>
+<h2>14. Estimativa de custo</h2>
 <p><b>Critérios do orçamento.</b> As quantidades saem diretamente do traçado e das valas descritas acima; os preços vêm do banco de custos
 do projeto${b.referenciaSinapi ? ` (referência: ${esc(b.referenciaSinapi)})` : ''}, organizado segundo as composições do SINAPI:</p>
 <ul>
@@ -389,7 +456,7 @@ ${o.itens.map((i) => `<tr><td>${esc(i.codigo || '–')}</td><td style="text-alig
 <tr><td></td><td style="text-align:left"><b>Total</b></td><td></td><td></td><td></td><td><b>${moeda(o.total)}</b></td><td></td></tr></table>
 <p class="nota">Trechos marcados como rede existente são apenas verificados hidraulicamente e não entram no orçamento.</p>
 
-<h2>14. Considerações finais</h2>
+<h2>15. Considerações finais</h2>
 <p>Os critérios deste memorial devem ser seguidos na execução. Qualquer alteração de traçado, profundidade, tipo de solo ou interferência
 encontrada em campo deve ser comunicada ao projetista para a verificação das cotas e das condições de escavação. Os tipos de escoramento
 são indicativos e devem ser confirmados com sondagens e com as condições do local; a segurança das escavações é responsabilidade do executor,

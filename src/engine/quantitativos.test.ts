@@ -100,9 +100,13 @@ describe('orçamento', () => {
     expect(q('pv-base|')).toBe(res.nos.length)
     expect(q('pv-tampao|')).toBe(res.nos.length)
     expect(q('pv-acresc|')).toBeCloseTo(acresc, 6)
-    const base = o.itens.find((i) => i.chave === 'pv-base|PV')!
-    expect(base.codigo).toBe('98410')
-    expect(base.unidade).toBe('un')
+    // PV e TQ pelo balão do padrão CASAN
+    for (const n of res.nos.filter((x) => x.detalhe)) {
+      const sigla = `PV-${n.detalhe!.balao}`
+      const base = o.itens.find((i) => i.chave === `pv-base|${sigla}`)!
+      expect(base.unidade).toBe('un')
+      expect(base.codigo).toBe(BANCO_PADRAO.pvs.find((p) => p.sigla === sigla)!.codigoBase)
+    }
   })
 
   it('extensão real do trecho inclui a inclinação do tubo', () => {

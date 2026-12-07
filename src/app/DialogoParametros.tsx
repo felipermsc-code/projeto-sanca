@@ -98,7 +98,12 @@ export default function DialogoParametros({ aoFechar }: { aoFechar: () => void }
               <Campo rotulo="Lâmina máxima y/D" valor={p.laminaMaxima} aoMudar={set('laminaMaxima')} />
               <Campo rotulo="Lâmina máx. acima de Vc" valor={p.laminaMaximaAerada} aoMudar={set('laminaMaximaAerada')} />
               <Campo rotulo="Degrau mínimo (m)" valor={p.degrauMinimo} aoMudar={set('degrauMinimo')} />
-              <Campo rotulo="Degrau máximo (m)" ajuda="Acima disso o PV recebe tubo de queda" valor={p.degrauMaximo} aoMudar={set('degrauMaximo')} />
+              <label className="radio" title="CASAN: DN150 0,70 m · 200 0,85 · 250 1,10 · 300 1,25 · 350 1,55 · 400 1,65 (acima de 400, 1,65)">
+                <input type="checkbox" checked={!!p.tuboQuedaCasan} onChange={(e) => set('tuboQuedaCasan')(e.target.checked)} /> Tubo de queda pela tabela da CASAN (altura mínima por DN)
+              </label>
+              {!p.tuboQuedaCasan && (
+                <Campo rotulo="Degrau máximo (m)" ajuda="Acima disso o PV recebe tubo de queda" valor={p.degrauMaximo} aoMudar={set('degrauMaximo')} />
+              )}
               <Campo rotulo="Declividade mín. construtiva (m/m)" valor={p.declividadeMinimaConstrutiva} aoMudar={set('declividadeMinimaConstrutiva')} />
             </fieldset>
           </div>

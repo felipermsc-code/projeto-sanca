@@ -42,6 +42,10 @@ export interface TipoPV {
   codigoBase?: string | null
   codigoAcrescimo?: string | null
   codigoTampao?: string | null
+  /** diâmetro do balão (mm) do padrão CASAN a que o preço se aplica (PV e TQ são orçados pelo balão) */
+  balao?: number
+  /** material do balão: anéis de concreto (padrão) ou alvenaria */
+  materialBalao?: 'aneis' | 'alvenaria'
   /** versões anteriores: custo por metro de profundidade */
   custoPorMetro?: number
   codigo?: string | null
@@ -534,26 +538,44 @@ export function orcar(
     item('Tubulação', `tubo-assent|${mid}|${d}`, `Assentamento de tubo ${nome}`, L, 'm', pt?.assentamento ?? 0, obs, pt?.codigoAssentamento)
   }
 
+  // PV e TQ: pelo diâmetro do balão do padrão CASAN (preço por balão no banco); demais tipos pela sigla
   const pvs = new Map<string, number[]>()
+  const nomeNo = new Map(rede.nos.map((n) => [n.id, n.nome]))
+  const nosPorItem = new Map<string, string[]>()
+  const quedas: { no: string; h: number }[] = []
   for (const n of res.nos) {
     if (n.existente) continue
-    pvs.set(n.tipoSugerido, [...(pvs.get(n.tipoSugerido) ?? []), n.profundidade])
+    const d = n.detalhe
+    const porBalao = d ? banco.pvs.find((p) => p.balao === d.balao && (p.materialBalao ?? 'aneis') === d.material) : undefined
+    const sigla = porBalao?.sigla ?? n.tipoSugerido
+    pvs.set(sigla, [...(pvs.get(sigla) ?? []), n.profundidade])
+    nosPorItem.set(sigla, [...(nosPorItem.get(sigla) ?? []), nomeNo.get(n.noId) ?? n.noId])
+    if (n.tipoSugerido === 'TQ') quedas.push({ no: nomeNo.get(n.noId) ?? n.noId, h: n.quedaMaxima })
   }
   const GP = 'Poços de visita e similares'
   for (const [sigla, profs] of [...pvs].sort()) {
     const tipo = banco.pvs.find((p) => p.sigla === sigla)
     if (!tipo) avisos.push(`Tipo de PV ${sigla} sem custo no banco`)
     const nome = `${tipo?.descricao ?? sigla} (${sigla})`
+    const lista = `PVs: ${(nosPorItem.get(sigla) ?? []).join(', ')}`
     const n = profs.length
     const pb = tipo?.profBase ?? 0
     const acrescimo = profs.reduce((s, h) => s + Math.max(0, h - pb), 0)
     const comAcrescimo = profs.filter((h) => h > pb + 1e-9).length
     const media = profs.reduce((s, h) => s + h, 0) / n
+    const criterioBalao = tipo?.balao ? `balão Ø ${br2(tipo.balao / 1000)} m pelo padrão CASAN (profundidade e DN de saída); ` : ''
     item(GP, `pv-base|${sigla}`, `Base de ${nome}`, n, 'un', tipo?.custoBase ?? 0,
-      `${n} un; base até ${br2(pb)} m de profundidade, sem tampão (como na composição SINAPI); profundidade média ${br2(media)} m`, tipo?.codigoBase)
+      `${criterioBalao}${n} un; base até ${br2(pb)} m de profundidade, sem tampão (como na composição SINAPI); profundidade média ${br2(media)} m. ${lista}`, tipo?.codigoBase)
     item(GP, `pv-acresc|${sigla}`, `Acréscimo de profundidade de ${nome}`, acrescimo, 'm', tipo?.custoAcrescimo ?? 0,
       `Soma das profundidades (terreno ao fundo) além de ${br2(pb)} m, em ${comAcrescimo} de ${n} un`, tipo?.codigoAcrescimo)
     item(GP, `pv-tampao|${sigla}`, `Tampão de ${nome}`, n, 'un', tipo?.custoTampao ?? 0, '1 tampão por unidade (orçado à parte da base, como no SINAPI)', tipo?.codigoTampao)
+  }
+  if (quedas.length) {
+    const tq = banco.pvs.find((p) => p.sigla === 'TUBO-QUEDA')
+    const soma = quedas.reduce((s, q) => s + q.h, 0)
+    const lista = quedas.map((q) => `${q.no} (${br2(q.h)} m)`).join(', ')
+    item(GP, 'pv-base|TUBO-QUEDA', 'Tubo de queda (conexões e fixação)', quedas.length, 'un', tq?.custoBase ?? 0, `Um por PV com queda acima da altura mínima${res.nos.some((n) => n.limiteQueda) ? '' : ''}: ${lista}`, tq?.codigoBase)
+    item(GP, 'pv-acresc|TUBO-QUEDA', 'Tubo de queda (tubulação vertical)', soma, 'm', tq?.custoAcrescimo ?? 0, `Soma das alturas de queda: ${lista}`, tq?.codigoAcrescimo)
   }
 
   const MT = 'Movimento de terra'

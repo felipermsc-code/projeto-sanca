@@ -259,6 +259,7 @@ export default function BancoCustosView({ parte }: { parte: 'materiais' | 'custo
           colunas={[
             { titulo: 'Sigla', tipo: 'texto', get: (p) => p.sigla, set: (p, v) => ({ ...p, sigla: v.toUpperCase() }) },
             { titulo: 'Descrição', tipo: 'texto', largura: 240, get: (p) => p.descricao, set: (p, v) => ({ ...p, descricao: v }) },
+            { titulo: 'Balão CASAN (mm)', tipo: 'numero', casas: 0, get: (p) => p.balao ?? null, set: (p, v) => ({ ...p, balao: v || undefined }) },
             { titulo: 'Prof. da base (m)', tipo: 'numero', casas: 2, get: (p) => p.profBase, set: (p, v) => ({ ...p, profBase: v }) },
             { titulo: 'Cód. base', tipo: 'texto', get: (x) => x.codigoBase ?? '', set: (x, v) => ({ ...x, codigoBase: v.trim() || null }) },
             { titulo: 'Base (R$/un)', tipo: 'numero', casas: 2, get: (p) => p.custoBase, set: (p, v) => ({ ...p, custoBase: v }) },
@@ -269,7 +270,9 @@ export default function BancoCustosView({ parte }: { parte: 'materiais' | 'custo
           ]}
         />
         <p className="nota">
-          Como no SINAPI: base (até a profundidade da base, sem tampão) + acréscimo por metro de profundidade além dela + tampão.
+          Como no SINAPI: base (até a profundidade da base, sem tampão) + acréscimo por metro de profundidade além dela + tampão. PV e TQ são
+          orçados pela linha cujo <b>balão</b> é o do padrão CASAN (escolhido pela profundidade e pelo DN de saída); sem linha para o balão, vale a
+          sigla. TUBO-QUEDA: base = conexões por unidade, acréscimo = metro de queda.
         </p>
         <button
           className="adicionar"

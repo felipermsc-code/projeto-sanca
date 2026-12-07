@@ -9,7 +9,7 @@ import Orcamento from './app/Orcamento'
 import PlantaRede from './app/PlantaRede'
 import Perfil from './app/Perfil'
 import PainelPropriedades from './app/PainelPropriedades'
-import { PlanilhaNos, PlanilhaObservacoes, PlanilhaResultados, PlanilhaTrechos } from './app/Planilhas'
+import { PlanilhaNos, PlanilhaObservacoes, PlanilhaPVs, PlanilhaResultados, PlanilhaTrechos } from './app/Planilhas'
 import { nomeFuso } from './app/geo'
 import { useOrcamento, usePlanoEscavacao, useResultado } from './app/resultado'
 import { gerarMemorial } from './app/memorial'
@@ -20,6 +20,7 @@ const ABAS: [Aba, string][] = [
   ['nos', 'Nós'],
   ['trechos', 'Trechos'],
   ['resultados', 'Resultados'],
+  ['pvs', 'PVs'],
   ['perfil', 'Perfil'],
   ['planta', 'Planta da rede'],
   ['escavacao', 'Planta de escavação'],
@@ -203,6 +204,7 @@ export default function App() {
           {aba === 'nos' && <PlanilhaNos />}
           {aba === 'trechos' && <PlanilhaTrechos />}
           {aba === 'resultados' && <PlanilhaResultados />}
+          {aba === 'pvs' && <PlanilhaPVs />}
           {aba === 'perfil' && <Perfil />}
           {aba === 'escavacao' && <Escavacao />}
           {aba === 'orcamento' && <Orcamento />}

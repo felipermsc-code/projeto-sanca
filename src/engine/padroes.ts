@@ -46,6 +46,7 @@ export const PARAMETROS_PADRAO: ParametrosCalculo = {
   velocidadeMaxima: 5.0,
   degrauMinimo: 0.05,
   degrauMaximo: 0.65,
+  tuboQuedaCasan: true,
   declividadeMinimaConstrutiva: 0.0005,
   laminaMaxima: 0.75,
   laminaMaximaAerada: 0.5,
@@ -126,6 +127,17 @@ export const BANCO_PADRAO: BancoCustos = {
     { sigla: 'CP', descricao: 'Caixa de passagem', profBase: 1, custoBase: 700, custoAcrescimo: 500, custoTampao: 300 },
     // PV com tubo de queda: base sem código (a do SINAPI não inclui o tubo de queda)
     { sigla: 'TQ', descricao: 'PV com tubo de queda', profBase: 1.35, custoBase: 3300, custoAcrescimo: 1100, custoTampao: 900, codigoAcrescimo: '97983', codigoTampao: '6240' },
+    // Padrão CASAN: PV e TQ orçados pelo diâmetro do balão (concreto pré-moldado, esgoto):
+    // 97978/98409 Ø0,80 (base 1,35 m); 98410/97983 Ø1,0 (1,35 m); 102139/97987 Ø1,2 (1,60 m);
+    // 102141/97991 Ø1,5 (1,35 m); alvenaria de tijolos maciços Ø1,5: 97992/97993 (1,40 m).
+    // Tampão 600 mm D400: insumo 6240; tampão 800 mm (Tipos 04 e 05) não tem insumo no SINAPI 03/2023.
+    { sigla: 'PV-800', descricao: 'Poço de visita Ø 0,80 m', balao: 800, profBase: 1.35, custoBase: 2000, custoAcrescimo: 900, custoTampao: 900, codigoBase: '97978', codigoAcrescimo: '98409', codigoTampao: '6240' },
+    { sigla: 'PV-1000', descricao: 'Poço de visita Ø 1,00 m', balao: 1000, profBase: 1.35, custoBase: 2500, custoAcrescimo: 1100, custoTampao: 900, codigoBase: '98410', codigoAcrescimo: '97983', codigoTampao: '6240' },
+    { sigla: 'PV-1200', descricao: 'Poço de visita Ø 1,20 m', balao: 1200, profBase: 1.6, custoBase: 3600, custoAcrescimo: 1500, custoTampao: 1600, codigoBase: '102139', codigoAcrescimo: '97987' },
+    { sigla: 'PV-1500', descricao: 'Poço de visita Ø 1,50 m', balao: 1500, profBase: 1.35, custoBase: 5200, custoAcrescimo: 2200, custoTampao: 1600, codigoBase: '102141', codigoAcrescimo: '97991' },
+    { sigla: 'PV-1500-ALV', descricao: 'Poço de visita Ø 1,50 m em alvenaria', balao: 1500, materialBalao: 'alvenaria', profBase: 1.4, custoBase: 5500, custoAcrescimo: 2400, custoTampao: 1600, codigoBase: '97992', codigoAcrescimo: '97993' },
+    // tubo de queda: base = conexões e fixação (un); acréscimo = tubulação vertical por metro de queda
+    { sigla: 'TUBO-QUEDA', descricao: 'Tubo de queda', profBase: 0, custoBase: 400, custoAcrescimo: 300, custoTampao: 0 },
     { sigla: 'TIL', descricao: 'Tubo de inspeção e limpeza', profBase: 1.5, custoBase: 550, custoAcrescimo: 150, custoTampao: 150 },
   ],
   pavimentos: [
@@ -288,5 +300,7 @@ export function migrarBanco(b: BancoCustos): BancoCustos {
       recomposicaoIncluiRetirada: d.recomposicaoIncluiRetirada,
     }
   })
+  // tipos do padrão CASAN (por balão) e tubo de queda, ausentes em bancos antigos
+  for (const d of P.pvs) if ((d.balao || d.sigla === 'TUBO-QUEDA') && !pvs.some((p) => p.sigla === d.sigla)) pvs.push(structuredClone(d))
   return { ...b, escavacao: escavacao as CustoCodigo[][], pvs, pavimentos }
 }

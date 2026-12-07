@@ -35,7 +35,7 @@ export interface Projeto {
 }
 
 export type Ferramenta = 'selecionar' | 'tracar'
-export type Aba = 'mapa' | 'nos' | 'trechos' | 'resultados' | 'perfil' | 'planta' | 'escavacao' | 'orcamento' | 'observacoes'
+export type Aba = 'mapa' | 'nos' | 'trechos' | 'resultados' | 'pvs' | 'perfil' | 'planta' | 'escavacao' | 'orcamento' | 'observacoes'
 export type Selecao = { tipo: 'no' | 'trecho'; id: string } | null
 
 const LIMITE_HISTORICO = 100
