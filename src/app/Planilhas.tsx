@@ -56,6 +56,7 @@ export function PlanilhaNos() {
             <th>Q pontual início (l/s)</th>
             <th>Q pontual fim (l/s)</th>
             <th>Cota fundo fixa (m)</th>
+            <th>Existente</th>
             <th className="calc">E – UTM</th>
             <th className="calc">N – UTM</th>
             <th className="calc">Cota fundo (m)</th>
@@ -101,6 +102,9 @@ export function PlanilhaNos() {
                 </td>
                 <td onPaste={(e) => colar(e, i, 'cotaFundoFixa')}>
                   <CampoNumero valor={n.cotaFundoFixa} anulavel casas={3} aoMudar={(v) => atualizarNo(n.id, { cotaFundoFixa: v })} rotulo="Cota de fundo fixa" />
+                </td>
+                <td>
+                  <input type="checkbox" checked={!!n.existente} onChange={(e) => atualizarNo(n.id, { existente: e.target.checked })} aria-label="PV existente" />
                 </td>
                 <td className="calc">{fmt(n.x, 2)}</td>
                 <td className="calc">{fmt(n.y, 2)}</td>

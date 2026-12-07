@@ -340,6 +340,8 @@ function resultadosNos(
       tipo = 'TL' // ponta seca como terminal de limpeza (opção; no padrão CASAN é PV Tipo 01)
     }
     const todos = [...rs, ...rc]
+    if (n.existente && n.cotaFundoFixa == null)
+      obs.push({ nivel: 'aviso', noId: n.id, mensagem: `PV ${n.nome} existente sem cota de fundo informada: a cota foi calculada; informe a cota medida` })
     const prof = n.cotaTerreno - fundo
     const dnSaida = Math.max(0, ...(rs.length ? rs : rc).map((r) => r.diametro))
     out.push({
@@ -349,7 +351,7 @@ function resultadosNos(
       profundidade: n.cotaTerreno - fundo,
       quedaMaxima: queda,
       tipoSugerido: tipo,
-      existente: todos.length > 0 && todos.every((r) => r.existente),
+      existente: !!n.existente || (todos.length > 0 && todos.every((r) => r.existente)),
       limiteQueda,
       detalhe: tipo === 'PV' || tipo === 'TQ' ? detalharPV(prof, dnSaida, !rc.length) : undefined,
     })

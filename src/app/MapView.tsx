@@ -296,7 +296,7 @@ export default function MapView() {
         source: 'nos',
         paint: {
           'circle-radius': ['case', ['get', 'selecionado'], 8, 6],
-          'circle-color': ['case', ['get', 'tracando'], '#1d6fd8', '#ffffff'],
+          'circle-color': ['case', ['get', 'tracando'], '#1d6fd8', ['get', 'existente'], '#9aa3ad', '#ffffff'],
           'circle-stroke-color': ['case', ['get', 'semCota'], '#d1342f', ['get', 'selecionado'], '#e0a800', '#13202f'],
           'circle-stroke-width': ['case', ['get', 'semCota'], 3, 2],
         },
@@ -603,6 +603,7 @@ export default function MapView() {
             selecionado: selecao?.tipo === 'no' && selecao.id === n.id,
             tracando: tracandoDe === n.id,
             semCota: n.cotaTerreno == null,
+            existente: !!n.existente,
             rotulo: idRotulo({
               nome: `${r?.tipoSugerido ?? n.tipo} ${n.nome}`,
               ct: n.cotaTerreno == null ? null : fmt(n.cotaTerreno, 3),

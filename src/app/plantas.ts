@@ -26,7 +26,7 @@ export function desenharPlanta(p: Projeto, res: ResultadoCalculo, op: OpcoesPlan
   const h = 0.002 * op.escala // altura de texto: 2 mm no papel
   w.escalaTracejado = op.escala / 500
   const rPV = 0.0012 * op.escala
-  w.camada('ESG-REDE', 5, 0.5).camada('ESG-REDE-EXISTENTE', 8, 0.35).camada('ESG-PV', 7, 0.35).camada('ESG-SETA', 1, 0.18)
+  w.camada('ESG-REDE', 5, 0.5).camada('ESG-REDE-EXISTENTE', 8, 0.35).camada('ESG-PV', 7, 0.35).camada('ESG-PV-EXISTENTE', 8, 0.25).camada('ESG-SETA', 1, 0.18)
   w.camada('ESG-TXT-TRECHO', 7, 0.18).camada('ESG-TXT-PV', 6, 0.18).camada('ESG-TXT-COTA', 6, 0.18)
   const mat = (id: string) => p.materiais.find((m) => m.id === id)?.nome.replace(/\s*\(.*\)\s*/, '') ?? id
 
@@ -116,7 +116,7 @@ export function desenharPlanta(p: Projeto, res: ResultadoCalculo, op: OpcoesPlan
   // traço da fração (cota do terreno em cima, cota de fundo embaixo); o nome
   // fica acima e a altura de escavação do lado oposto à linha de chamada.
   for (const n of p.rede.nos) {
-    w.circulo('ESG-PV', n.x, n.y, rPV)
+    w.circulo(n.existente ? 'ESG-PV-EXISTENTE' : 'ESG-PV', n.x, n.y, rPV)
     const r = resN.get(n.id)
     const off = p.rotulos?.[n.id] ?? rotuloPadrao(op.escala)
     const ax = n.x + off.dx

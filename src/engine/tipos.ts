@@ -25,6 +25,8 @@ export interface No {
   tipo: string
   /** cota de fundo imposta (m): saída do PV nessa cota; chegadas não abaixo dela */
   cotaFundoFixa?: number | null
+  /** PV já construído: entra no cálculo (com a cota de fundo informada), fora do orçamento e do quadro de PVs */
+  existente?: boolean
 }
 
 /** Trecho de coletor, sempre orientado de montante para jusante. */
@@ -197,7 +199,7 @@ export interface ResultadoNo {
   quedaMaxima: number
   /** tipo sugerido pelo cálculo (ex.: TQ quando a queda exige tubo de queda) */
   tipoSugerido: string
-  /** todos os trechos ligados ao nó são de rede existente */
+  /** PV marcado como existente, ou todos os trechos ligados a ele são de rede existente */
   existente: boolean
   /** altura a partir da qual a queda exigiria tubo de queda, para o tubo de chegada da maior queda (m) */
   limiteQueda: number

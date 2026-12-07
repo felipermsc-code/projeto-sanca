@@ -74,6 +74,10 @@ npm run build
   como no CEsg).
 - Derivações: nó com várias saídas divide a vazão pelas frações informadas
   (ou igualmente). Trecho "existente": só verificado, fora do orçamento.
+- **PV existente** (`No.existente`, pedido do usuário; painel do PV e tabela de nós): entra no
+  cálculo com a cota de fundo informada (aviso se faltar), fora do orçamento e do quadro/detalhes
+  de PVs; os trechos novos que chegam a ele continuam orçados. Mapa: círculo cinza; planta:
+  camada `ESG-PV-EXISTENTE`.
 
 ### Escavação (prioridade: ABNT → NR-18 → CORSAN)
 - Larguras de vala: **NBR 17015:2023, Anexo B, Tabela B.1 (esgoto)** é o

@@ -272,3 +272,29 @@ describe('camadas do reaterro (NBR 17015)', () => {
     expect(r.leito).toBeCloseTo(0.6 * 0.05 * Math.hypot(10, 1), 9)
   })
 })
+
+describe('PV existente', () => {
+  const nos = [no('1', 0, 100), no('2', 60, 99), { ...no('3', 120, 98), existente: true, cotaFundoFixa: 96.5 }]
+  const rede: Rede = {
+    nos,
+    trechos: [
+      { id: 'a', nome: 'a', noMontante: '1', noJusante: '2' },
+      { id: 'b', nome: 'b', noMontante: '2', noJusante: '3' },
+    ],
+  }
+  const res = dimensionar(rede, PARAMETROS_PADRAO, MATERIAIS_PADRAO)
+  it('entra no cálculo pela cota de fundo informada e sai do orçamento', () => {
+    const n3 = res.nos.find((n) => n.noId === '3')!
+    expect(n3.existente).toBe(true)
+    expect(n3.cotaFundo).toBeLessThanOrEqual(96.5 + 1e-9)
+    const o = orcar(rede, res, MATERIAIS_PADRAO, BANCO_PADRAO)
+    const pvs = o.itens.filter((i) => i.chave.startsWith('pv-base|')).reduce((s, i) => s + i.quantidade, 0)
+    expect(pvs).toBe(2)
+    // os trechos que chegam ao PV existente continuam orçados
+    expect(o.itens.some((i) => i.chave.startsWith('tubo'))).toBe(true)
+  })
+  it('avisa quando falta a cota de fundo medida', () => {
+    const r2 = dimensionar({ ...rede, nos: [nos[0], nos[1], { ...nos[2], cotaFundoFixa: null }] }, PARAMETROS_PADRAO, MATERIAIS_PADRAO)
+    expect(r2.observacoes.some((o) => /existente sem cota de fundo/.test(o.mensagem))).toBe(true)
+  })
+})

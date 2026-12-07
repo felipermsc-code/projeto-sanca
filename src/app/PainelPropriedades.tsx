@@ -111,6 +111,10 @@ export default function PainelPropriedades() {
             )}
           </p>
         )}
+        <label className="radio">
+          <input type="checkbox" checked={!!no.existente} onChange={(e) => atualizarNo(no.id, { existente: e.target.checked })} /> PV existente
+          (fora do orçamento e do quadro de PVs; informe a cota de fundo medida)
+        </label>
         <Linha rotulo="Cota de fundo (m)">
           <CampoNumero
             valor={no.cotaFundoFixa}

@@ -454,7 +454,7 @@ ${o.itens.map((i) => `<tr><td>${esc(i.codigo || '–')}</td><td style="text-alig
 <tr><td></td><td style="text-align:left"><b>Custo direto</b></td><td></td><td></td><td></td><td><b>${moeda(o.custoDireto)}</b></td><td></td></tr>
 <tr><td></td><td style="text-align:left">BDI (${fmt(b.bdi, 1)}%)</td><td></td><td></td><td></td><td>${moeda(o.bdi)}</td><td></td></tr>
 <tr><td></td><td style="text-align:left"><b>Total</b></td><td></td><td></td><td></td><td><b>${moeda(o.total)}</b></td><td></td></tr></table>
-<p class="nota">Trechos marcados como rede existente são apenas verificados hidraulicamente e não entram no orçamento.</p>
+<p class="nota">Trechos marcados como rede existente são apenas verificados hidraulicamente e não entram no orçamento; PVs marcados como existentes entram no cálculo com a cota de fundo informada, mas não são orçados nem detalhados.</p>
 
 <h2>15. Considerações finais</h2>
 <p>Os critérios deste memorial devem ser seguidos na execução. Qualquer alteração de traçado, profundidade, tipo de solo ou interferência
