@@ -187,6 +187,7 @@ npm run build
 ### Interface
 - O usuário quer que as plantas tenham a mesma legibilidade da tela de traçado.
 - Fundos do mapa: Mapa (OSM), Satélite (Esri), **Relevo** (OpenTopoMap: curvas e sombreamento do SRTM, até z17) e "Sem mapa" (só o CAD importado como base). "Cotas por satélite" aparece também com DWG importado (preenche só PVs sem cota).
+- Bússola (agulha, `NavigationControl` com `showCompass`) no canto do mapa: acompanha a rotação e, ao clicar, volta o norte para cima (pedido do usuário). Dicas dos controles em português (`locale`).
 - **Georreferenciar** (botão no traçado; pedido do usuário, plantas sem
   georreferência): 1º par de pinos (ponto do desenho → local no mapa)
   desloca; 2º par opcional gira. Transformação rígida, escala 1

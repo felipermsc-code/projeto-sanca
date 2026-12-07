@@ -140,11 +140,20 @@ export default function MapView() {
       zoom: 3.5,
       doubleClickZoom: false,
       attributionControl: { compact: true },
+      locale: {
+        'NavigationControl.ResetBearing': 'Voltar o norte para cima (arraste com o botão direito para girar)',
+        'NavigationControl.ResetBearingAndPitch': 'Voltar o norte para cima (arraste com o botão direito para girar)',
+        'NavigationControl.ZoomIn': 'Aproximar',
+        'NavigationControl.ZoomOut': 'Afastar',
+        'ScaleControl.Meters': 'm',
+        'ScaleControl.Kilometers': 'km',
+      },
     })
     mapa.current = m
     // acesso ao mapa nos testes de navegador (só em desenvolvimento)
     if (import.meta.env.DEV) (window as unknown as { __mapa?: maplibregl.Map }).__mapa = m
-    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right')
+    // bússola: a agulha acompanha a rotação do mapa (botão direito ou Ctrl + arrastar); clicar volta o norte para cima
+    m.addControl(new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }), 'top-right')
     m.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
     if (nos.length) {
       const b = new maplibregl.LngLatBounds()
